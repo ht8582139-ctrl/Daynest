@@ -1,0 +1,10 @@
+{
+  "siteName": "DayNest",
+  "siteUrl": "https://YOUR-DOMAIN.com",
+  "contactEmail": "hello@YOUR-DOMAIN.com",
+  "adsenseClient": "",
+  "adSlots": { "top": "", "mid": "", "bottom": "" },
+  "affiliates": [],
+  "operatorName": "YOUR NAME OR COMPANY",
+  "operatorCountry": "YOUR COUNTRY"
+}

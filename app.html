@@ -1,0 +1,1180 @@
+<title>DayNest</title>
+<meta name="claude:search" content="DayNest is a free daily life app. See prayer times for cities in the UK, USA, Europe and the Gulf with a countdown to the next prayer, track expenses in your own currency against a monthly budget, save toward goals, and keep a to-do list, habits, water count, shopping list and notes. Works in English, Arabic (right to left) or Roman Urdu, with a green and white app look and a bottom tab bar on phones. Similar to a personal planner or budget tracker.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: an app shell. Left rail on wide screens, bottom tab bar on phones; each tab is one view of the person's day */
+:root{
+  --bg:#F3F5F1; --surface:#FFFFFF; --fg:#18211C; --muted:#5D6A62; --line:#DCE2DB;
+  --accent:#1E6B47; --accent-ink:#FFFFFF; --soft:#E2EFE6; --warm:#B85F18; --warm-soft:#F8EADC; --danger:#B83A2E;
+  --f-display:"Sora", "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Nunito Sans", "Noto Sans Arabic", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1310; --surface:#161D19; --fg:#E5ECE7; --muted:#97A59C; --line:#28322C;
+  --accent:#5DC08D; --accent-ink:#0E1310; --soft:#1A2A21; --warm:#E59A55; --warm-soft:#33261A; --danger:#EE7B6E; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0E1310; --surface:#161D19; --fg:#E5ECE7; --muted:#97A59C; --line:#28322C;
+  --accent:#5DC08D; --accent-ink:#0E1310; --soft:#1A2A21; --warm:#E59A55; --warm-soft:#33261A; --danger:#EE7B6E; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.shell{max-width:1060px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+claude-header.appbar{display:flex;align-items:center;gap:10px;padding-block:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-inline-end:auto;text-decoration:none;color:var(--fg)}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--accent);display:grid;place-items:center;flex:none}
+.logo svg{width:20px;height:20px}
+.brand b{font-family:var(--f-display);font-size:20px;letter-spacing:-.01em}
+.brand small{display:block;color:var(--muted);font-size:12px;line-height:1.2}
+.sync{font-size:12px;font-weight:700;color:var(--muted);display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.sync i{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.sync[data-mode="cloud"] i,.sync[data-mode="local"] i{background:var(--accent)}
+.sync[data-mode="off"] i{background:var(--danger)}
+.hbtn{font:inherit;font-size:13px;font-weight:700;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.hbtn svg{width:16px;height:16px}
+select.hbtn{width:auto}
+.layout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:24px;align-items:start}
+nav.rail{display:flex;flex-direction:column;gap:2px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+.nl{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--muted);text-decoration:none;font-weight:700}
+.nl svg{width:20px;height:20px;flex:none}
+.nl:hover{color:var(--fg);background:var(--surface)}
+.nl[aria-current="page"]{color:var(--accent);background:var(--soft)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{min-width:0}
+.view{display:flex;flex-direction:column;gap:16px}
+.vh h1{font-family:var(--f-display);font-size:26px;margin:0;letter-spacing:-.015em;text-wrap:balance}
+.vh p{margin:4px 0 0;color:var(--muted);max-width:60ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 12px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card h2 a{font-size:12px;letter-spacing:.02em;text-transform:none;color:var(--accent);text-decoration:none}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0;text-decoration:none;color:var(--fg)}
+.tile .k{font-size:12.5px;font-weight:700;color:var(--muted)}
+.tile .v{font-family:var(--f-display);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}
+.tile .s{font-size:12.5px;color:var(--muted)}
+.tile .s.warn{color:var(--warm);font-weight:700}
+.tile-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+form.row{display:flex;gap:8px;flex-wrap:wrap}
+form.row>input,form.row>select{flex:1 1 140px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0;width:100%}
+form.row>input,form.row>select{width:auto}
+textarea{resize:vertical;min-height:110px;line-height:1.5}
+label.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted);min-width:0}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.btn{font:inherit;font-size:14px;font-weight:800;border-radius:10px;padding:10px 16px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--danger)}
+.btn.danger.solid{background:var(--danger);border-color:var(--danger);color:var(--surface)}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.round{width:38px;height:38px;padding:0;border-radius:50%;font-size:20px;line-height:1;display:grid;place-items:center;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chips .lbl{font-size:12.5px;color:var(--muted);font-weight:700;margin-inline-end:2px}
+.chip{font:inherit;font-size:13px;font-weight:700;border-radius:999px;padding:6px 12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip .n{opacity:.7;margin-left:4px;font-variant-numeric:tabular-nums}
+.catpick{display:flex;flex-wrap:wrap;gap:6px}
+.catpick input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.catpick label span{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:7px 12px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.catpick input:checked+span{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.catpick input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+ul.list{list-style:none;margin:0;padding:0}
+ul.list li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);min-width:0}
+ul.list li:last-child{border-bottom:0}
+.ck{appearance:none;-webkit-appearance:none;width:22px;height:22px;border-radius:7px;border:2px solid var(--line);background:var(--surface);flex:none;cursor:pointer;display:grid;place-items:center;padding:0;margin:0}
+.ck:checked{background:var(--accent);border-color:var(--accent)}
+.ck:checked::after{content:"";width:6px;height:11px;border:solid var(--accent-ink);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.meta{font-size:12.5px;color:var(--muted)}
+.meta.late{color:var(--warm);font-weight:700}
+.done .grow>span:first-child{text-decoration:line-through;color:var(--muted)}
+.x{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;padding:6px 8px;border-radius:8px;flex:none}
+.x:hover{color:var(--danger);background:var(--bg)}
+.amt{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{color:var(--muted);padding:14px 0 4px;margin:0}
+.bar{height:10px;border-radius:99px;background:var(--bg);overflow:hidden;border:1px solid var(--line)}
+.bar>span{display:block;height:100%;background:var(--accent);border-radius:99px}
+.bar.over>span{background:var(--warm)}
+.brk{display:grid;grid-template-columns:minmax(90px,auto) minmax(0,1fr) auto;gap:8px 12px;align-items:center;font-size:14px}
+.brk .bar{height:8px}
+.mnav{display:flex;align-items:center;gap:10px}
+.mnav b{font-family:var(--f-display);font-size:17px;min-width:9.5em;text-align:center}
+.sum{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end}
+.sum .big{font-family:var(--f-display);font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.sum .k{font-size:12.5px;color:var(--muted);font-weight:700}
+.sum .v{font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+.dayhead{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:14px 0 4px;border-bottom:1px solid var(--line)}
+.water{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.water .count{font-family:var(--f-display);font-size:44px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.glasses{display:flex;gap:5px;flex-wrap:wrap}
+.glass{width:16px;height:22px;border:2px solid var(--accent);border-top-width:1px;border-radius:2px 2px 5px 5px;opacity:.45}
+.glass.full{background:var(--accent);opacity:1}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:84px;margin-top:8px}
+.week div{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;font-size:11px;color:var(--muted);font-weight:700}
+.week i{display:block;width:100%;max-width:26px;background:var(--soft);border-radius:5px 5px 2px 2px;min-height:3px}
+.week i.met{background:var(--accent)}
+.hgrid{overflow-x:auto}
+.hgrid table{border-collapse:collapse;width:100%;min-width:440px}
+.hgrid th{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;padding:4px 2px 8px;text-align:center}
+.hgrid th:first-child{text-align:start}
+.hgrid td{padding:8px 2px;border-top:1px solid var(--line);text-align:center}
+.hgrid td:first-child{text-align:start;font-weight:700;overflow-wrap:anywhere;padding-inline-end:10px}
+.dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--surface);cursor:pointer;padding:0}
+.dot[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.dot.today{border-color:var(--accent)}
+.streak{font-size:12.5px;font-weight:800;color:var(--warm);white-space:nowrap}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.note{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.note footer{display:flex;align-items:center;gap:6px;margin-top:auto}
+.note footer .meta{margin-right:auto}
+.shopchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tag{font-size:13px;font-weight:700;background:var(--soft);color:var(--fg);border-radius:999px;padding:4px 10px}
+.help{font-size:13px;color:var(--muted);margin:0}
+.confirm{background:var(--warm-soft);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:12px;font-weight:700;font-size:14px;z-index:40;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+#toast button{font:inherit;font-weight:800;color:var(--bg);background:transparent;border:1px solid currentColor;border-radius:8px;padding:4px 10px;cursor:pointer}
+.foot{color:var(--muted);font-size:12.5px;text-align:center;margin-top:28px}
+.pbanner{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;text-decoration:none;color:var(--fg);background:var(--soft);border-color:transparent;padding:14px 18px}
+.pbanner .k,.pnextcard .k{font-size:12.5px;font-weight:700;color:var(--muted)}
+.pnext{font-family:var(--f-display);font-size:20px;font-weight:700}
+.pnext span,.pbig #pNextTime{color:var(--accent)}
+.pcount{margin-inline-start:auto;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.pnextcard{background:var(--soft);border-color:transparent}
+.pbig{font-family:var(--f-display);font-size:30px;font-weight:700;line-height:1.2}
+.pnextcard .pcount{margin:2px 0 0;font-size:15px}
+.ptable{width:100%;border-collapse:collapse}
+.ptable td{padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ptable tr:last-child td{border-bottom:0}
+.ptable td.pt{text-align:end;font-family:var(--f-display);font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ptable td:last-child{width:44px;text-align:end}
+.ptable tr.next td{background:var(--soft)}
+.ptable tr.next td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+[dir="rtl"] .ptable tr.next td:first-child{box-shadow:inset -3px 0 0 var(--accent)}
+.ptable tr.sun td{color:var(--muted)}
+.ptfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;min-height:32px}
+.goal{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.goal-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.goal-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.meta.good{color:var(--accent);font-weight:800}
+.goal-form input{flex:1 1 120px}
+@media (max-width:860px){ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))} .cols{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:760px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  nav.rail{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:30;flex-direction:row;justify-content:space-around;background:var(--surface);border-top:1px solid var(--line);
+    padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
+  .nl{flex-direction:column;gap:2px;padding:6px 4px;font-size:11px;flex:1;min-width:0;text-align:center}
+  .nl span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nl[aria-current="page"]{background:transparent}
+  .shell{padding-block:0 96px}
+  #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .vh h1{font-size:23px}
+  .brand small{display:none}
+}
+@media (max-width:420px){ .tile .v{font-size:21px} .sync span{display:none} .mnav b{min-width:0} }
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+
+<div class="shell">
+  <claude-header class="appbar">
+    <a class="brand" href="#today">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent-ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span>
+      <span><b>DayNest</b><small data-t="tagline"></small></span>
+    </a>
+    <span class="sync" id="sync" data-mode="local"><i></i><span id="syncText"></span></span>
+    <select class="hbtn" id="langSel" aria-label="Language"><option value="en">English</option><option value="ar">العربية</option><option value="ur">Roman Urdu</option></select>
+    <a class="hbtn" href="#prefs" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></a>
+  </claude-header>
+
+  <div class="layout">
+    <nav class="rail" aria-label="Sections">
+      <a class="nl" href="#today" data-v="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-t="today"></span></a>
+      <a class="nl" href="#namaz" data-v="namaz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span data-t="namaz"></span></a>
+      <a class="nl" href="#expenses" data-v="expenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/></svg><span data-t="expenses"></span></a>
+      <a class="nl" href="#tasks" data-v="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg><span data-t="tasks"></span></a>
+      <a class="nl" href="#habits" data-v="habits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 6 6.5 6 10.5a6 6 0 0 1-12 0C6 9.5 9 7 12 3z"/></svg><span data-t="habits"></span></a>
+      <a class="nl" href="#shopping" data-v="shopping"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.5 11h11L21 8H7"/></svg><span data-t="shopping"></span></a>
+      <a class="nl" href="#notes" data-v="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg><span data-t="notes"></span></a>
+    </nav>
+
+    <main>
+      <!-- TODAY -->
+      <section class="view" id="v-today">
+        <div class="vh"><h1 id="greet"></h1><p id="todayDate"></p></div>
+        <div class="tiles">
+          <a class="tile" href="#expenses"><span class="k" data-t="spentToday"></span><span class="v" id="tSpent"></span><span class="s" id="tSpentSub"></span></a>
+          <a class="tile" href="#tasks"><span class="k" data-t="tasksLeft"></span><span class="v" id="tTasks"></span><span class="s" id="tTasksSub"></span></a>
+          <div class="tile"><span class="k" data-t="water"></span><div class="tile-row"><span class="v" id="tWater"></span><button class="btn primary round" data-act="water-add" aria-label="Add a glass of water">+</button></div><span class="s" id="tWaterSub"></span></div>
+          <a class="tile" href="#habits"><span class="k" data-t="habitsDone"></span><span class="v" id="tHabits"></span><span class="s" id="tHabitsSub"></span></a>
+        </div>
+        <a class="card pbanner" href="#namaz"><div><div class="k" data-t="nextPrayer"></div><div class="pnext"><b id="pbName"></b> <span id="pbTime"></span></div></div><span class="meta" id="pbCity"></span><span class="pcount" id="pbIn"></span></a>
+        <div class="cols">
+          <div class="card">
+            <h2><span data-t="todaysTasks"></span><a href="#tasks" data-t="openList"></a></h2>
+            <form class="row" id="fQuickTask"><input id="qTask" data-tp="addTaskPh" autocomplete="off"><button class="btn primary" data-t="add"></button></form>
+            <ul class="list" id="todayTasks"></ul>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <h2><span data-t="quickExpense"></span></h2>
+              <form class="row" id="fQuickExp"><input id="qAmt" inputmode="decimal" data-tp="amountPh" autocomplete="off"><select id="qCat" aria-label="Category"></select><button class="btn primary" data-t="add"></button></form>
+              <h2 style="margin-top:16px"><span data-t="recent"></span><a href="#expenses" data-t="openList"></a></h2>
+              <ul class="list" id="recentExp"></ul>
+            </div>
+            <div class="card">
+              <h2><span data-t="shoppingList"></span><a href="#shopping" data-t="openList"></a></h2>
+              <div id="shopSummary"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- NAMAZ -->
+      <section class="view" id="v-namaz" hidden>
+        <div class="vh"><h1 data-t="prayerTitle"></h1><p data-t="prayerSub"></p></div>
+        <div class="card pnextcard"><div class="k" data-t="nextPrayer"></div><div class="pbig"><span id="pNextName"></span> <span id="pNextTime"></span></div><div class="pcount" id="pNextIn"></div></div>
+        <div class="card">
+          <div class="fgrid">
+            <label class="fl"><span data-t="city"></span><select id="pCity"></select></label>
+            <label class="fl"><span data-t="method"></span><select id="pMethod"></select></label>
+            <label class="fl"><span data-t="asrMethod"></span><select id="pAsr"></select></label>
+          </div>
+        </div>
+        <div class="card">
+          <div class="mnav" style="justify-content:space-between;margin-bottom:8px"><button class="btn sm" data-act="pday-prev" aria-label="Previous day">‹</button><div style="text-align:center;min-width:0"><b id="pDate" style="min-width:0"></b><div class="meta" id="pHijri"></div></div><button class="btn sm" data-act="pday-next" aria-label="Next day">›</button></div>
+          <table class="ptable"><tbody id="pRows"></tbody></table>
+          <div class="ptfoot"><span class="meta" id="pDone"></span><button class="btn sm" data-act="pday-today" id="pTodayBtn" data-t="backToday"></button></div>
+          <p class="help" id="pHighLat" data-t="highLat" hidden style="margin-top:10px"></p>
+          <p class="help" data-t="prayerNote" style="margin-top:10px"></p>
+        </div>
+      </section>
+
+      <!-- EXPENSES -->
+      <section class="view" id="v-expenses" hidden>
+        <div class="vh"><h1 data-t="expTitle"></h1><p data-t="expSub"></p></div>
+        <div class="card">
+          <form id="fExp" style="display:flex;flex-direction:column;gap:12px">
+            <div class="fgrid">
+              <label class="fl"><span data-t="amount"></span><input id="expAmt" inputmode="decimal" autocomplete="off" data-tp="amountPh"></label>
+              <label class="fl"><span data-t="note"></span><input id="expNote" autocomplete="off" data-tp="notePh"></label>
+              <label class="fl"><span data-t="date"></span><input id="expDate" type="date"></label>
+            </div>
+            <div class="fl"><span data-t="category"></span><div class="catpick" id="catPick"></div></div>
+            <div><button class="btn primary" data-t="addExpense"></button></div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="mnav" style="justify-content:space-between;margin-bottom:14px">
+            <button class="btn sm" data-act="month-prev" aria-label="Previous month">‹</button><b id="monthLabel"></b><button class="btn sm" data-act="month-next" aria-label="Next month">›</button>
+          </div>
+          <div class="sum">
+            <div><div class="k" data-t="monthTotal"></div><div class="big" id="mTotal"></div></div>
+            <div><div class="k" data-t="dailyAvg"></div><div class="v" id="mAvg"></div></div>
+            <div><div class="k" data-t="budget"></div><div class="v" id="mBudget"></div></div>
+          </div>
+          <div class="bar" id="mBar" style="margin-top:14px"><span></span></div>
+          <h2 style="margin-top:22px"><span data-t="byCategory"></span></h2>
+          <div class="brk" id="mBreak"></div>
+        </div>
+        <div class="card"><h2><span data-t="entries"></span></h2><div id="mEntries"></div></div>
+        <div class="card" id="savingsCard">
+          <h2><span data-t="savings"></span></h2>
+          <form id="fGoal" class="fgrid" style="align-items:end">
+            <label class="fl"><span data-t="goalName"></span><input id="gName" data-tp="goalPh" autocomplete="off"></label>
+            <label class="fl"><span data-t="target"></span><input id="gTarget" inputmode="decimal" data-tp="amountPh" autocomplete="off"></label>
+            <label class="fl"><span data-t="byDate"></span><input id="gBy" type="date"></label>
+            <div><button class="btn primary" data-t="addGoal"></button></div>
+          </form>
+          <div id="goalList" style="margin-top:14px;display:flex;flex-direction:column;gap:12px"></div>
+        </div>
+      </section>
+
+      <!-- TASKS -->
+      <section class="view" id="v-tasks" hidden>
+        <div class="vh"><h1 data-t="tasksTitle"></h1><p data-t="tasksSub"></p></div>
+        <div class="card">
+          <form class="row" id="fTask"><input id="taskText" data-tp="taskPh" autocomplete="off" style="flex:3 1 220px"><input id="taskDue" type="date" aria-label="Due date" style="flex:1 1 150px"><button class="btn primary" data-t="add"></button></form>
+          <p class="help" style="margin-top:6px" data-t="dueOpt"></p>
+        </div>
+        <div class="card">
+          <div class="chips" id="taskFilters" style="margin-bottom:6px"></div>
+          <ul class="list" id="taskList"></ul>
+          <div id="taskFoot"></div>
+        </div>
+      </section>
+
+      <!-- HABITS -->
+      <section class="view" id="v-habits" hidden>
+        <div class="vh"><h1 data-t="habitsTitle"></h1><p data-t="habitsSub"></p></div>
+        <div class="card">
+          <h2><span data-t="waterToday"></span></h2>
+          <div class="water">
+            <button class="btn round" data-act="water-sub" aria-label="Remove a glass">−</button>
+            <div><div class="count" id="wCount"></div><div class="meta" id="wGoal"></div></div>
+            <button class="btn primary round" data-act="water-add" aria-label="Add a glass of water">+</button>
+            <div class="glasses" id="wGlasses" aria-hidden="true"></div>
+          </div>
+          <h2 style="margin-top:18px"><span data-t="last7"></span></h2>
+          <div class="week" id="wWeek"></div>
+        </div>
+        <div class="card">
+          <h2><span data-t="myHabits"></span></h2>
+          <form class="row" id="fHabit"><input id="habitName" data-tp="habitPh" autocomplete="off"><button class="btn primary" data-t="add"></button></form>
+          <div class="chips" id="habitSugg" style="margin-top:10px"></div>
+          <div class="hgrid" id="habitGrid" style="margin-top:14px"></div>
+        </div>
+      </section>
+
+      <!-- SHOPPING -->
+      <section class="view" id="v-shopping" hidden>
+        <div class="vh"><h1 data-t="shopTitle"></h1><p data-t="shopSub"></p></div>
+        <div class="card">
+          <form class="row" id="fShop"><input id="shopText" data-tp="shopPh" autocomplete="off"><button class="btn primary" data-t="add"></button></form>
+          <div class="chips" id="shopQuick" style="margin-top:10px"></div>
+        </div>
+        <div class="card">
+          <ul class="list" id="shopList"></ul>
+          <div id="shopBought"></div>
+        </div>
+      </section>
+
+      <!-- NOTES -->
+      <section class="view" id="v-notes" hidden>
+        <div class="vh"><h1 data-t="notesTitle"></h1><p data-t="notesSub"></p></div>
+        <div class="card">
+          <form id="fNote" style="display:flex;flex-direction:column;gap:10px">
+            <textarea id="noteText" data-tp="notePh2" aria-label="Note"></textarea>
+            <div class="chips"><button class="btn primary" id="noteSave" data-t="saveNote"></button><button class="btn" type="button" id="noteCancel" data-t="cancel" hidden></button></div>
+          </form>
+        </div>
+        <input id="noteSearch" type="search" data-tp="searchNotes" aria-label="Search notes">
+        <div class="notes" id="noteList"></div>
+      </section>
+
+      <!-- PREFS -->
+      <section class="view" id="v-prefs" hidden>
+        <div class="vh"><h1 data-t="prefsTitle"></h1><p data-t="prefsSub"></p></div>
+        <div class="card">
+          <div class="fgrid">
+            <label class="fl"><span data-t="language"></span><select id="pLang"><option value="en">English</option><option value="ar">العربية</option><option value="ur">Roman Urdu</option></select></label>
+            <label class="fl"><span data-t="currency"></span><select id="pCur"></select></label>
+            <label class="fl"><span data-t="monthlyBudget"></span><input id="pBudget" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+            <label class="fl"><span data-t="waterGoal"></span><input id="pWater" type="number" min="1" max="30"></label>
+            <label class="fl"><span data-t="clock"></span><select id="pClock"><option value="auto" data-t="clockAuto"></option><option value="12" data-t="clock12"></option><option value="24" data-t="clock24"></option></select></label>
+          </div>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;gap:12px">
+          <h2 style="margin:0"><span data-t="dataTitle"></span></h2>
+          <p class="help" id="storeHelp"></p>
+          <div class="fl"><span data-t="backup"></span><p class="help" data-t="backupHelp"></p><textarea id="backupOut" readonly style="min-height:80px;font-size:12px" aria-label="Backup code"></textarea><div><button class="btn" data-act="backup-copy" data-t="copy"></button></div></div>
+          <div class="fl"><span data-t="restore"></span><textarea id="restoreIn" data-tp="restorePh" style="min-height:80px;font-size:12px" aria-label="Paste backup code"></textarea><div><button class="btn" data-act="restore" data-t="restoreBtn"></button></div></div>
+          <div><button class="btn danger" data-act="erase-ask" id="eraseAsk" data-t="erase"></button></div>
+          <div class="confirm" id="eraseBox" hidden><span data-t="eraseAsk"></span><div class="chips"><button class="btn danger solid" data-act="erase-yes" data-t="eraseYes"></button><button class="btn" data-act="erase-no" data-t="cancel"></button></div></div>
+        </div>
+      </section>
+      <p class="foot" data-t="footer"></p>
+    </main>
+  </div>
+</div>
+<div id="toast" role="status" hidden><span id="toastText"></span><button id="toastUndo" type="button" hidden></button></div>
+
+<script>
+/* ================= Text ================= */
+const T = {
+en:{today:'Today',expenses:'Expenses',tasks:'Tasks',habits:'Habits',shopping:'Shopping',notes:'Notes',
+morning:'Good morning',afternoon:'Good afternoon',evening:'Good evening',night:'Good night',tagline:'Your whole day in one place',
+spentToday:'Spent today',tasksLeft:'Tasks left',water:'Water',habitsDone:'Habits today',
+doneToday:'{n} done today',leftMonth:'{x} left this month',overBudget:'{x} over budget',setBudget:'Set a monthly budget',glassesOf:'of {n} glasses',habitsOf:'of {n} habits',noHabits:'Add your first habit',
+todaysTasks:"Today's tasks",addTaskPh:'Add a task for today',add:'Add',noTasksToday:'Nothing left for today. Add a task above.',
+quickExpense:'Add an expense',amountPh:'Amount',recent:'Recent spending',noSpend:'No spending recorded this month yet.',
+shoppingList:'Shopping list',toBuy:'{n} to buy',shopEmpty:'Your shopping list is empty.',openList:'Open',
+expTitle:'Expenses',expSub:'Record what you spend and see where your money goes each month.',amount:'Amount',category:'Category',note:'Note',notePh:'e.g. lunch with Ali',date:'Date',addExpense:'Add expense',monthTotal:'Spent this month',budget:'Budget',dailyAvg:'Daily average',byCategory:'Where it went',entries:'Entries',noEntries:'No expenses in this month.',ofBudget:'{p}% of {b}',noBudgetSet:'Not set',
+todayW:'Today',yesterday:'Yesterday',tomorrow:'Tomorrow',errAmount:'Enter an amount above zero.',
+tasksTitle:'Tasks',tasksSub:'Keep track of things to do, with an optional due date.',taskPh:'What do you need to do?',dueOpt:'The date is optional. Tasks without a date show under Today.',fToday:'Today',fUpcoming:'Upcoming',fAll:'All open',fDone:'Done',overdue:'Overdue',due:'Due {d}',noTasks:'No tasks here.',clearDone:'Clear done tasks',
+habitsTitle:'Habits & water',habitsSub:'Build small daily habits and keep count of the water you drink.',waterToday:'Water today',last7:'Last 7 days',myHabits:'My habits',habitPh:'New habit, e.g. Walk 20 minutes',suggestions:'Ideas:',streak:'{n}-day streak',noHabitsYet:'No habits yet. Add one or tap an idea.',
+sugg1:'Pray on time',sugg2:'Walk 20 minutes',sugg3:'Read 10 pages',sugg4:'No soft drinks',sugg5:'Sleep by 11 pm',
+shopTitle:'Shopping list',shopSub:'Write down what to buy and tick items off in the shop.',shopPh:'Add an item, e.g. 2 kg atta',quick:'Quick add:',bought:'In the basket',clearBought:'Remove ticked items',shopNone:'Nothing to buy. Add an item above.',
+q1:'Milk',q2:'Eggs',q3:'Bread',q4:'Vegetables',q5:'Atta',q6:'Sugar',q7:'Tea',q8:'Cooking oil',
+notesTitle:'Notes',notesSub:'Quick notes, ideas and things to remember.',notePh2:'Write a note',saveNote:'Save note',updateNote:'Update note',cancel:'Cancel',searchNotes:'Search notes',edit:'Edit',del:'Delete',noNotes:'No notes yet. Write your first one above.',noMatch:'No notes match your search.',
+prefsTitle:'Settings',prefsSub:'Change how DayNest works for you.',language:'Language',currency:'Currency',monthlyBudget:'Monthly budget',waterGoal:'Daily water goal (glasses)',dataTitle:'Your data',backup:'Backup code',backupHelp:'Copy this code and keep it somewhere safe. Paste it below on any device to bring your data back.',copy:'Copy',copied:'Copied',pressCopy:'Press Ctrl+C to copy',restore:'Restore from a backup code',restorePh:'Paste a backup code here',restoreBtn:'Restore',restored:'Backup restored',badBackup:'That backup code is not valid. Copy the whole code and try again.',erase:'Erase all data',eraseAsk:'This removes all your tasks, expenses, habits, notes and lists. It cannot be undone.',eraseYes:'Yes, erase everything',erased:'All data erased',
+syncLocal:'Saved on this device',syncCloud:'Synced to your account',syncOff:'Not saving',
+storeLocalHelp:'Your data stays in this browser on this device. To move it to another device, use the backup code.',storeCloudHelp:'Your data is saved to your account and only you can see it.',storeOffHelp:'This browser is not letting the page save. Your entries will be lost when you close it. Copy the backup code before you leave.',
+deleted:'Deleted',undo:'Undo',added:'Added',switchLang:'Roman Urdu',quotaFull:'Storage is full. Delete some old entries to save more.',
+cat_food:'Food',cat_grocery:'Groceries',cat_transport:'Transport',cat_bills:'Bills',cat_mobile:'Mobile & internet',cat_health:'Health',cat_shopping:'Shopping',cat_other:'Other',
+footer:'DayNest is free to use. What you enter is private to you.'},
+ur:{today:'Aaj',expenses:'Kharcha',tasks:'Kaam',habits:'Aadatein',shopping:'Sauda',notes:'Notes',
+morning:'Subah bakhair',afternoon:'Dopahar bakhair',evening:'Shaam bakhair',night:'Shab bakhair',tagline:'Aap ka poora din, aik jagah',
+spentToday:'Aaj ka kharcha',tasksLeft:'Baqi kaam',water:'Pani',habitsDone:'Aaj ki aadatein',
+doneToday:'Aaj {n} mukammal',leftMonth:'Is mahine {x} baqi',overBudget:'Budget se {x} zyada',setBudget:'Mahana budget set karein',glassesOf:'{n} glass mein se',habitsOf:'{n} mein se',noHabits:'Pehli aadat shamil karein',
+todaysTasks:'Aaj ke kaam',addTaskPh:'Aaj ka koi kaam likhein',add:'Shamil',noTasksToday:'Aaj ka koi kaam baqi nahi. Upar naya kaam likhein.',
+quickExpense:'Kharcha likhein',amountPh:'Raqam',recent:'Haal ka kharcha',noSpend:'Is mahine abhi koi kharcha nahi likha.',
+shoppingList:'Sauda list',toBuy:'{n} cheezein leni hain',shopEmpty:'Sauda list khali hai.',openList:'Kholein',
+expTitle:'Kharcha',expSub:'Apna kharcha likhein aur dekhein ke har mahine paisa kahan jata hai.',amount:'Raqam',category:'Qisam',note:'Tafseel',notePh:'masalan: Ali ke sath lunch',date:'Tareekh',addExpense:'Kharcha shamil karein',monthTotal:'Is mahine ka kharcha',budget:'Budget',dailyAvg:'DayNest ausat',byCategory:'Paisa kahan gaya',entries:'Tafseelat',noEntries:'Is mahine koi kharcha nahi.',ofBudget:'{b} ka {p}%',noBudgetSet:'Set nahi',
+todayW:'Aaj',yesterday:'Kal (guzra)',tomorrow:'Kal (aane wala)',errAmount:'Zero se zyada raqam likhein.',
+tasksTitle:'Kaam',tasksSub:'Karne wale kaam yaad rakhein, chahein to tareekh bhi dein.',taskPh:'Kya karna hai?',dueOpt:'Tareekh zaroori nahi. Bina tareekh wale kaam Aaj mein nazar aate hain.',fToday:'Aaj',fUpcoming:'Aane wale',fAll:'Sab baqi',fDone:'Mukammal',overdue:'Der ho gayi',due:'{d} tak',noTasks:'Yahan koi kaam nahi.',clearDone:'Mukammal kaam hatayein',
+habitsTitle:'Aadatein aur pani',habitsSub:'Choti rozana aadatein banayein aur pani ka hisaab rakhein.',waterToday:'Aaj ka pani',last7:'Pichle 7 din',myHabits:'Meri aadatein',habitPh:'Nayi aadat, masalan 20 minute walk',suggestions:'Mashwaray:',streak:'Musalsal {n} din',noHabitsYet:'Abhi koi aadat nahi. Nayi likhein ya mashwara chunein.',
+sugg1:'Namaz waqt par',sugg2:'20 minute walk',sugg3:'10 safhay parhna',sugg4:'Cold drink nahi',sugg5:'11 baje tak sona',
+shopTitle:'Sauda list',shopSub:'Jo khareedna hai likhein, dukaan par tick karte jayein.',shopPh:'Cheez likhein, masalan 2 kg atta',quick:'Jaldi shamil:',bought:'Tokri mein',clearBought:'Tick wali cheezein hatayein',shopNone:'Kuch khareedna nahi. Upar cheez likhein.',
+q1:'Doodh',q2:'Anday',q3:'Double roti',q4:'Sabzi',q5:'Atta',q6:'Cheeni',q7:'Chai patti',q8:'Ghee / tail',
+notesTitle:'Notes',notesSub:'Chhote notes, khayalat aur yaad rakhne wali baatein.',notePh2:'Note likhein',saveNote:'Note save karein',updateNote:'Note update karein',cancel:'Cancel',searchNotes:'Notes mein dhoondein',edit:'Edit',del:'Delete',noNotes:'Abhi koi note nahi. Upar pehla note likhein.',noMatch:'Koi note nahi mila.',
+prefsTitle:'Settings',prefsSub:'DayNest ko apne hisaab se set karein.',language:'Zaban',currency:'Currency',monthlyBudget:'Mahana budget',waterGoal:'DayNest pani ka hadaf (glass)',dataTitle:'Aap ka data',backup:'Backup code',backupHelp:'Ye code copy karke mehfooz jagah rakhein. Kisi bhi device par neeche paste karke apna data wapas layein.',copy:'Copy',copied:'Copy ho gaya',pressCopy:'Copy ke liye Ctrl+C dabayein',restore:'Backup code se wapas layein',restorePh:'Backup code yahan paste karein',restoreBtn:'Wapas layein',restored:'Backup wapas aa gaya',badBackup:'Ye backup code sahi nahi. Poora code copy karke dobara koshish karein.',erase:'Sara data mitayein',eraseAsk:'Is se aap ke tamam kaam, kharche, aadatein, notes aur lists mit jayengi. Ye wapas nahi ho sakta.',eraseYes:'Haan, sab mita dein',erased:'Sara data mit gaya',
+syncLocal:'Is device par save',syncCloud:'Account mein sync',syncOff:'Save nahi ho raha',
+storeLocalHelp:'Aap ka data isi device ke browser mein rehta hai. Doosre device par le jane ke liye backup code istemal karein.',storeCloudHelp:'Aap ka data aap ke account mein save hai aur sirf aap dekh sakte hain.',storeOffHelp:'Ye browser save karne nahi de raha. Band karne par entries mit jayengi. Jane se pehle backup code copy kar lein.',
+deleted:'Delete ho gaya',undo:'Wapas',added:'Shamil ho gaya',switchLang:'English',quotaFull:'Storage bhar gayi. Kuch purani entries mitayein.',
+cat_food:'Khana',cat_grocery:'Ration',cat_transport:'Safar / petrol',cat_bills:'Bills',cat_mobile:'Mobile load',cat_health:'Sehat / dawai',cat_shopping:'Shopping',cat_other:'Deegar',
+footer:'DayNest muft hai. Aap ki likhi har cheez sirf aap ke liye hai.'}
+};
+Object.assign(T.en, {expenses:'Money',shopping:'Shop',namaz:'Prayer',prayerTitle:'Prayer times',prayerSub:'Daily namaz times for your city, a countdown to the next prayer, and a simple way to keep track.',city:'City',method:'Calculation method',asrMethod:'Asr time',hanafi:'Hanafi (later Asr)',shafi:"Shafi'i, Maliki, Hanbali",fajr:'Fajr',sunrise:'Sunrise',dhuhr:'Dhuhr',asr:'Asr',maghrib:'Maghrib',isha:'Isha',nextPrayer:'Next prayer',inTime:'in {t}',sehri:'Sehri ends',iftar:'Iftar',prayedCount:'{n} of 5 prayed today',backToday:'Back to today',prayerNote:'Times are calculated for the city centre, so your local mosque may differ by a few minutes. The Islamic date can differ by a day depending on moon sighting.',
+savings:'Savings goals',goalName:'Saving for',goalPh:'e.g. New phone',target:'Target amount',byDate:'Target date (optional)',addGoal:'Add goal',savedOf:'{s} of {t}',left:'{x} to go',reached:'Goal reached!',perMonth:'Save {x} a month to reach it by {d}',pastDate:'Target date has passed',addMoney:'Add',takeOut:'Take out',noGoals:'No savings goals yet. Set one for something you want, like a new phone or Eid shopping.',errGoal:'Enter what you are saving for and an amount above zero.',saved:'Saved'});
+Object.assign(T.ur, {namaz:'Namaz',prayerTitle:'Namaz ke auqaat',prayerSub:'Apne shehar ke rozana namaz ke auqaat, agli namaz tak ka waqt, aur namaz ka hisaab.',city:'Shehar',method:'Hisaab ka tareeqa',asrMethod:'Asr ka waqt',hanafi:'Hanafi (Asr der se)',shafi:"Shafi'i / Maliki / Hanbali",fajr:'Fajr',sunrise:'Tulu-e-aftab',dhuhr:'Zuhr',asr:'Asr',maghrib:'Maghrib',isha:'Isha',nextPrayer:'Agli namaz',inTime:'{t} baqi',sehri:'Sehri khatam',iftar:'Iftar',prayedCount:'Aaj 5 mein se {n} parhi',backToday:'Aaj par wapas',prayerNote:'Auqaat shehar ke markaz ke hisaab se nikale gaye hain, is liye aap ki masjid se kuch minute ka farq ho sakta hai. Chand dekhne ki wajah se Islami tareekh mein aik din ka farq ho sakta hai.',
+savings:'Bachat ke goals',goalName:'Kis cheez ke liye',goalPh:'masalan: naya phone',target:'Kul raqam',byDate:'Kab tak (ikhtiyari)',addGoal:'Goal banayein',savedOf:'{t} mein se {s}',left:'{x} baqi',reached:'Goal poora ho gaya!',perMonth:'{d} tak poora karne ke liye har mahine {x} bachayein',pastDate:'Tareekh guzar gayi',addMoney:'Jama',takeOut:'Nikalein',noGoals:'Abhi koi bachat goal nahi. Kisi cheez ke liye goal banayein, jaise naya phone ya Eid ki shopping.',errGoal:'Kis cheez ke liye aur zero se zyada raqam likhein.',saved:'Save ho gaya'});
+Object.assign(T.en, {q5:'Rice',q6:'Fruit',q7:'Chicken',cat_rent:'Rent & housing',cat_fun:'Entertainment',estimated:'estimated',highLat:'In summer at northern latitudes the sky may never get fully dark. Fajr and Isha are then estimated from the length of the night.',clock:'Time format',clockAuto:'Automatic',clock12:'12-hour',clock24:'24-hour',uh:'h',um:'m',prayerNote:'Times are calculated for the city centre, so your local mosque may differ by a few minutes. Pick the nearest city if yours is not listed. The Islamic date can differ by a day depending on moon sighting.'});
+Object.assign(T.ur, {cat_rent:'Kiraya / rehaish',cat_fun:'Tafreeh',estimated:'andaza',highLat:'Shimali ilaqon mein garmiyon mein aasman poori tarah andhera nahi hota. Aisi surat mein Fajr aur Isha raat ki lambai se andaza lagaye jate hain.',clock:'Waqt ka format',clockAuto:'Khud-ba-khud',clock12:'12 ghanta',clock24:'24 ghanta',uh:'gh',um:'min',prayerNote:'Auqaat shehar ke markaz ke hisaab se nikale gaye hain, is liye aap ki masjid se kuch minute ka farq ho sakta hai. Agar aap ka shehar list mein nahi to qareebi shehar chunein. Chand dekhne ki wajah se Islami tareekh mein aik din ka farq ho sakta hai.'});
+T.ar = {today:'اليوم',namaz:'الصلاة',expenses:'المصاريف',tasks:'المهام',habits:'العادات',shopping:'التسوق',notes:'ملاحظات',
+morning:'صباح الخير',afternoon:'نهارك سعيد',evening:'مساء الخير',night:'ليلة سعيدة',tagline:'يومك كله في مكان واحد',
+spentToday:'مصروف اليوم',tasksLeft:'مهام متبقية',water:'الماء',habitsDone:'عادات اليوم',
+doneToday:'أنجزت {n} اليوم',leftMonth:'المتبقي هذا الشهر {x}',overBudget:'تجاوزت الميزانية بـ {x}',setBudget:'حدد ميزانية شهرية',glassesOf:'من {n} أكواب',habitsOf:'من {n} عادات',noHabits:'أضف أول عادة',
+todaysTasks:'مهام اليوم',addTaskPh:'أضف مهمة لليوم',add:'إضافة',noTasksToday:'لا توجد مهام متبقية اليوم. أضف مهمة بالأعلى.',
+quickExpense:'إضافة مصروف',amountPh:'المبلغ',recent:'آخر المصروفات',noSpend:'لم تسجل أي مصروفات هذا الشهر بعد.',
+shoppingList:'قائمة التسوق',toBuy:'{n} أغراض للشراء',shopEmpty:'قائمة التسوق فارغة.',openList:'فتح',
+expTitle:'المصاريف',expSub:'سجّل ما تنفقه وشاهد أين يذهب مالك كل شهر.',amount:'المبلغ',category:'الفئة',note:'ملاحظة',notePh:'مثال: غداء مع أحمد',date:'التاريخ',addExpense:'إضافة مصروف',monthTotal:'مصروف هذا الشهر',budget:'الميزانية',dailyAvg:'المتوسط اليومي',byCategory:'أين ذهب المال',entries:'السجل',noEntries:'لا توجد مصروفات في هذا الشهر.',ofBudget:'{p}% من {b}',noBudgetSet:'غير محددة',
+todayW:'اليوم',yesterday:'أمس',tomorrow:'غدًا',errAmount:'أدخل مبلغًا أكبر من صفر.',
+tasksTitle:'المهام',tasksSub:'تابع ما عليك إنجازه، مع تاريخ استحقاق اختياري.',taskPh:'ماذا تريد أن تنجز؟',dueOpt:'التاريخ اختياري. المهام بدون تاريخ تظهر في اليوم.',fToday:'اليوم',fUpcoming:'القادمة',fAll:'كل المفتوحة',fDone:'المنجزة',overdue:'متأخرة',due:'الاستحقاق {d}',noTasks:'لا توجد مهام هنا.',clearDone:'حذف المهام المنجزة',
+habitsTitle:'العادات والماء',habitsSub:'ابنِ عادات يومية صغيرة وتابع كمية الماء التي تشربها.',waterToday:'ماء اليوم',last7:'آخر 7 أيام',myHabits:'عاداتي',habitPh:'عادة جديدة، مثل المشي 20 دقيقة',suggestions:'أفكار:',streak:'سلسلة {n} يوم',noHabitsYet:'لا توجد عادات بعد. أضف عادة أو اختر فكرة.',
+sugg1:'الصلاة في وقتها',sugg2:'المشي 20 دقيقة',sugg3:'قراءة 10 صفحات',sugg4:'بدون مشروبات غازية',sugg5:'النوم قبل 11 مساءً',
+shopTitle:'قائمة التسوق',shopSub:'اكتب ما تريد شراءه وضع علامة عليه في المتجر.',shopPh:'أضف غرضًا، مثل 2 كجم أرز',quick:'إضافة سريعة:',bought:'في السلة',clearBought:'إزالة المحدد',shopNone:'لا شيء للشراء. أضف غرضًا بالأعلى.',
+q1:'حليب',q2:'بيض',q3:'خبز',q4:'خضار',q5:'أرز',q6:'فواكه',q7:'دجاج',q8:'زيت طبخ',
+notesTitle:'ملاحظات',notesSub:'ملاحظات سريعة وأفكار وأشياء تريد تذكرها.',notePh2:'اكتب ملاحظة',saveNote:'حفظ الملاحظة',updateNote:'تحديث الملاحظة',cancel:'إلغاء',searchNotes:'ابحث في الملاحظات',edit:'تعديل',del:'حذف',noNotes:'لا توجد ملاحظات بعد. اكتب أول ملاحظة بالأعلى.',noMatch:'لا توجد ملاحظات مطابقة.',
+prefsTitle:'الإعدادات',prefsSub:'اضبط DayNest كما يناسبك.',language:'اللغة',currency:'العملة',monthlyBudget:'الميزانية الشهرية',waterGoal:'هدف الماء اليومي (أكواب)',clock:'تنسيق الوقت',clockAuto:'تلقائي',clock12:'12 ساعة',clock24:'24 ساعة',dataTitle:'بياناتك',backup:'رمز النسخ الاحتياطي',backupHelp:'انسخ هذا الرمز واحتفظ به في مكان آمن. الصقه في الأسفل على أي جهاز لاستعادة بياناتك.',copy:'نسخ',copied:'تم النسخ',pressCopy:'اضغط Ctrl+C للنسخ',restore:'استعادة من رمز نسخ احتياطي',restorePh:'الصق رمز النسخ الاحتياطي هنا',restoreBtn:'استعادة',restored:'تمت استعادة النسخة الاحتياطية',badBackup:'رمز النسخ الاحتياطي غير صالح. انسخ الرمز كاملًا وحاول مرة أخرى.',erase:'مسح كل البيانات',eraseAsk:'سيؤدي هذا إلى حذف كل مهامك ومصروفاتك وعاداتك وملاحظاتك وقوائمك. لا يمكن التراجع عن ذلك.',eraseYes:'نعم، امسح كل شيء',erased:'تم مسح كل البيانات',
+syncLocal:'محفوظ على هذا الجهاز',syncCloud:'متزامن مع حسابك',syncOff:'لا يتم الحفظ',
+storeLocalHelp:'تبقى بياناتك في هذا المتصفح على هذا الجهاز. لنقلها إلى جهاز آخر استخدم رمز النسخ الاحتياطي.',storeCloudHelp:'بياناتك محفوظة في حسابك ولا يراها غيرك.',storeOffHelp:'هذا المتصفح لا يسمح للصفحة بالحفظ. ستفقد إدخالاتك عند الإغلاق. انسخ رمز النسخ الاحتياطي قبل المغادرة.',
+deleted:'تم الحذف',undo:'تراجع',added:'تمت الإضافة',quotaFull:'امتلأت مساحة التخزين. احذف بعض الإدخالات القديمة.',
+cat_food:'طعام',cat_grocery:'بقالة',cat_transport:'مواصلات',cat_bills:'فواتير',cat_mobile:'جوال وإنترنت',cat_health:'صحة',cat_shopping:'تسوق',cat_other:'أخرى',cat_rent:'إيجار وسكن',cat_fun:'ترفيه',
+footer:'DayNest مجانية. كل ما تدخله خاص بك.',
+prayerTitle:'أوقات الصلاة',prayerSub:'أوقات الصلاة اليومية لمدينتك، وعدّاد للصلاة القادمة، وطريقة بسيطة للمتابعة.',city:'المدينة',method:'طريقة الحساب',asrMethod:'وقت العصر',hanafi:'حنفي (العصر متأخر)',shafi:'شافعي / مالكي / حنبلي',fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء',nextPrayer:'الصلاة القادمة',inTime:'بعد {t}',sehri:'انتهاء السحور',iftar:'الإفطار',prayedCount:'صليت {n} من 5 اليوم',backToday:'العودة إلى اليوم',
+prayerNote:'تُحسب الأوقات لمركز المدينة، لذا قد يختلف مسجدك بضع دقائق. اختر أقرب مدينة إن لم تكن مدينتك في القائمة. وقد يختلف التاريخ الهجري بيوم حسب رؤية الهلال.',
+estimated:'تقديري',highLat:'في الصيف عند خطوط العرض الشمالية قد لا تظلم السماء تمامًا. عندها تُقدَّر أوقات الفجر والعشاء من طول الليل.',uh:'س',um:'د',
+savings:'أهداف الادخار',goalName:'أدّخر من أجل',goalPh:'مثال: هاتف جديد',target:'المبلغ المستهدف',byDate:'التاريخ المستهدف (اختياري)',addGoal:'إضافة هدف',savedOf:'{s} من {t}',left:'المتبقي {x}',reached:'تحقق الهدف!',perMonth:'ادّخر {x} شهريًا لتحقق الهدف بحلول {d}',pastDate:'انتهى التاريخ المستهدف',addMoney:'إيداع',takeOut:'سحب',noGoals:'لا توجد أهداف ادخار بعد. حدد هدفًا لشيء تريده مثل هاتف جديد أو هدايا العيد.',errGoal:'أدخل ما تدّخر من أجله ومبلغًا أكبر من صفر.',saved:'تم الحفظ'};
+const CATS = ['food','grocery','rent','bills','transport','mobile','health','shopping','fun','other'];
+const t = (k, v = {}) => { let s = (T[state.settings.lang] || T.en)[k] ?? T.en[k] ?? k; for (const [a, b] of Object.entries(v)) s = s.replace('{' + a + '}', b); return s; };
+
+/* ================= Helpers ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const clone = v => JSON.parse(JSON.stringify(v));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad = n => String(n).padStart(2, '0');
+const dkey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const mkey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d || 1); };
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const todayKey = () => dkey(new Date());
+const loc = () => { const l = state.settings.lang; return l === 'ar' ? 'ar-u-nu-latn' : l === 'ur' ? 'en-GB' : (/^en/i.test(navigator.language || '') ? navigator.language : 'en-GB'); };
+const fmtCache = {};
+function money(n){
+  const cur = state.settings.cur, key = cur + '|' + loc();
+  if (!fmtCache[key]) {
+    try { fmtCache[key] = { full: new Intl.NumberFormat(loc(), { style:'currency', currency:cur }), whole: new Intl.NumberFormat(loc(), { style:'currency', currency:cur, maximumFractionDigits:0, minimumFractionDigits:0 }) }; }
+    catch(e) { const f = v => cur + ' ' + (Math.round(v * 100) / 100).toLocaleString('en-US'); fmtCache[key] = { full:{ format:f }, whole:{ format:f } }; }
+  }
+  const f = fmtCache[key];
+  return (Number.isInteger(n) ? f.whole : f.full).format(n);
+}
+function dayLabel(k){
+  const now = new Date();
+  if (k === dkey(now)) return t('todayW');
+  if (k === dkey(addDays(now, -1))) return t('yesterday');
+  if (k === dkey(addDays(now, 1))) return t('tomorrow');
+  return parseD(k).toLocaleDateString(loc(), { weekday:'short', day:'numeric', month:'short' });
+}
+
+/* ================= State & storage ================= */
+const CURRENCIES = ['USD','GBP','EUR','AED','SAR','QAR','KWD','OMR','BHD','CAD','AUD','CHF','SEK','NOK','DKK','PLN','CZK','HUF','TRY','PKR','INR','BDT'];
+function regionDefaults(){
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e) {}
+  const nl = (navigator.language || 'en').toLowerCase();
+  const o = { lang: nl.startsWith('ur') ? 'ur' : nl.startsWith('ar') ? 'ar' : 'en', city:'Karachi', cur:'PKR', method:'karachi', asr:'hanafi' };
+  const set = (city, cur, method, asr) => Object.assign(o, { city, cur, method, asr });
+  const GULF = { 'Asia/Dubai':['Dubai','AED','gulf'], 'Asia/Riyadh':['Riyadh','SAR','makkah'], 'Asia/Qatar':['Doha','QAR','qatar'], 'Asia/Kuwait':['Kuwait City','KWD','kuwait'], 'Asia/Bahrain':['Manama','BHD','gulf'], 'Asia/Muscat':['Muscat','OMR','gulf'] };
+  const NA = { 'America/New_York':['New York','USD'], 'America/Chicago':['Chicago','USD'], 'America/Denver':['Denver','USD'], 'America/Los_Angeles':['Los Angeles','USD'], 'America/Phoenix':['Phoenix','USD'], 'America/Detroit':['Detroit','USD'], 'America/Toronto':['Toronto','CAD'], 'America/Vancouver':['Vancouver','CAD'] };
+  const EU = { 'Europe/Dublin':['Dublin','EUR'], 'Europe/Paris':['Paris','EUR'], 'Europe/Berlin':['Berlin','EUR'], 'Europe/Amsterdam':['Amsterdam','EUR'], 'Europe/Brussels':['Brussels','EUR'], 'Europe/Madrid':['Madrid','EUR'], 'Europe/Rome':['Rome','EUR'], 'Europe/Vienna':['Vienna','EUR'], 'Europe/Lisbon':['Lisbon','EUR'], 'Europe/Athens':['Athens','EUR'], 'Europe/Helsinki':['Helsinki','EUR'], 'Europe/Zurich':['Zurich','CHF'], 'Europe/Stockholm':['Stockholm','SEK'], 'Europe/Oslo':['Oslo','NOK'], 'Europe/Copenhagen':['Copenhagen','DKK'], 'Europe/Warsaw':['Warsaw','PLN'], 'Europe/Prague':['Prague','CZK'], 'Europe/Budapest':['Budapest','HUF'] };
+  if (GULF[tz]) set(...GULF[tz], 'shafi');
+  else if (tz === 'Europe/London') set('London', 'GBP', 'mwl', 'hanafi');
+  else if (EU[tz]) set(...EU[tz], 'mwl', 'shafi');
+  else if (tz === 'Europe/Istanbul') set('Istanbul', 'TRY', 'diyanet', 'hanafi');
+  else if (NA[tz]) set(...NA[tz], 'isna', 'shafi');
+  else if (tz === 'Asia/Kolkata' || tz === 'Asia/Calcutta') set('Delhi', 'INR', 'karachi', 'hanafi');
+  else if (tz === 'Asia/Dhaka') set('Dhaka', 'BDT', 'karachi', 'hanafi');
+  else if (tz.startsWith('America/')) set('New York', 'USD', 'isna', 'shafi');
+  else if (tz.startsWith('Europe/')) set('Paris', 'EUR', 'mwl', 'shafi');
+  return o;
+}
+const normCur = c => CURRENCIES.includes(c) ? c : ({ Rs:'PKR', '$':'USD', '£':'GBP', '€':'EUR' }[c] || regionDefaults().cur);
+const BASE = ['tasks','habits','water','grocery','notes','settings','savings','prayed'];
+const defaults = () => { const r = regionDefaults(); return { tasks:[], habits:[], water:{}, grocery:[], notes:[], savings:[], prayed:{}, settings:{ lang:r.lang, cur:r.cur, budget:0, waterGoal:8, city:r.city, method:r.method, asr:r.asr, clock:'auto' }, exp:{} }; };
+let state = defaults();
+let localOK = true, cloud = null;
+const pending = new Set(), inflight = new Set();
+
+const isExp = s => s.startsWith('exp-');
+const sectionValue = s => isExp(s) ? (state.exp[s.slice(4)] || []) : state[s];
+function applySection(s, v){
+  if (isExp(s)) state.exp[s.slice(4)] = Array.isArray(v) ? v : [];
+  else if (s === 'settings') { state.settings = Object.assign(defaults().settings, v || {}); state.settings.cur = normCur(state.settings.cur); }
+  else if (BASE.includes(s)) state[s] = v ?? defaults()[s];
+}
+const allSections = () => [...BASE, ...Object.keys(state.exp).map(m => 'exp-' + m)];
+function localLoad(){
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('rozana:')) continue;
+      const s = k.slice(7);
+      if (BASE.includes(s) || /^exp-\d{4}-\d{2}$/.test(s)) applySection(s, JSON.parse(localStorage.getItem(k)));
+    }
+    localStorage.setItem('rozana:probe', '1'); localStorage.removeItem('rozana:probe');
+  } catch(e) { localOK = false; }
+}
+function localSave(s){ if (!localOK) return; try { localStorage.setItem('rozana:' + s, JSON.stringify(sectionValue(s))); } catch(e) { localOK = !!cloud; if (!cloud) setSync(); } }
+function prune(){
+  const cut = dkey(addDays(new Date(), -400)), wcut = dkey(addDays(new Date(), -90));
+  state.habits.forEach(h => { for (const k of Object.keys(h.days || {})) if (k < cut) delete h.days[k]; });
+  for (const k of Object.keys(state.water)) if (k < wcut) delete state.water[k];
+  for (const k of Object.keys(state.prayed)) if (k < wcut) delete state.prayed[k];
+}
+function save(s){ if (s === 'habits' || s === 'water' || s === 'prayed') prune(); localSave(s); queueWrite(s); }
+
+/* ---- account sync (only for signed-in viewers whose own space can be written) ---- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function queueWrite(s){ if (!cloud) return; pending.add(s); flush(s); }
+async function flush(s){
+  if (inflight.has(s)) return;
+  while (pending.has(s) && cloud) {
+    pending.delete(s); inflight.add(s);
+    const body = { v: clone(sectionValue(s)) };
+    try { await cloud.col.doc(s).set(body); }
+    catch(e) {
+      if (e && e.code === 'unavailable') { await sleep(700 + Math.random() * 900); try { await cloud.col.doc(s).set(body); } catch(e2) { cloudFail(e2); } }
+      else cloudFail(e);
+    }
+    inflight.delete(s);
+  }
+}
+function cloudFail(e){
+  if (e && e.code === 'quota_exceeded') { toast(t('quotaFull')); return; }
+  cloud = null; setSync();
+}
+async function connectCloud(){
+  try {
+    if (!window.claude || typeof claude.use !== 'function') return;
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    if (!db || !user) return;
+    const id = await user.id();
+    if (!id) return;
+    const col = db.collection('data/users/' + id);
+    let first = true;
+    col.onSnapshot(snap => {
+      if (first && snap.metadata.fromCache) return;
+      if (first) {
+        first = false; cloud = { col }; setSync();
+        const have = new Set(snap.docs.map(d => d.id));
+        allSections().forEach(s => { if (!have.has(s) && JSON.stringify(sectionValue(s)) !== JSON.stringify(defaults()[s] ?? [])) queueWrite(s); });
+      }
+      let changed = false;
+      snap.docs.forEach(d => {
+        const s = d.id;
+        if (!(BASE.includes(s) || /^exp-\d{4}-\d{2}$/.test(s)) || pending.has(s) || inflight.has(s)) return;
+        const body = d.data(); if (!body || !('v' in body)) return;
+        if (JSON.stringify(body.v) !== JSON.stringify(sectionValue(s))) { applySection(s, clone(body.v)); localSave(s); changed = true; }
+      });
+      if (changed) { applyLang(); }
+    }, () => { cloud = null; setSync(); });
+  } catch(e) {}
+}
+function setSync(){
+  const mode = cloud ? 'cloud' : localOK ? 'local' : 'off';
+  $('sync').dataset.mode = mode;
+  $('syncText').textContent = t(mode === 'cloud' ? 'syncCloud' : mode === 'local' ? 'syncLocal' : 'syncOff');
+  $('storeHelp').textContent = t(mode === 'cloud' ? 'storeCloudHelp' : mode === 'local' ? 'storeLocalHelp' : 'storeOffHelp');
+}
+
+/* ---- change with undo ---- */
+let undoFn = null, toastTimer = 0;
+function toast(msg, undo){
+  $('toastText').textContent = msg; undoFn = undo || null;
+  $('toastUndo').hidden = !undo; $('toastUndo').textContent = t('undo');
+  $('toast').hidden = false; clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; undoFn = null; }, 5000);
+}
+$('toastUndo').addEventListener('click', () => { if (undoFn) undoFn(); $('toast').hidden = true; undoFn = null; });
+function change(s, fn, msg){
+  const before = clone(sectionValue(s));
+  fn(); save(s); render();
+  if (msg) toast(msg, () => { applySection(s, before); save(s); render(); });
+}
+
+/* ================= Views ================= */
+const VIEWS = ['today','namaz','expenses','tasks','habits','shopping','notes','prefs'];
+let view = 'today', viewMonth = mkey(new Date()), taskFilter = 'today', editingNote = null;
+function show(v){
+  if (!VIEWS.includes(v)) v = 'today';
+  view = v;
+  VIEWS.forEach(x => $('v-' + x).hidden = x !== v);
+  document.querySelectorAll('.nl').forEach(a => a.setAttribute('aria-current', a.dataset.v === v ? 'page' : 'false'));
+  render(); window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+
+function monthList(m){ return state.exp[m] || []; }
+function spentOn(k){ return monthList(k.slice(0, 7)).filter(e => e.d === k).reduce((a, e) => a + e.amt, 0); }
+function monthTotal(m){ return monthList(m).reduce((a, e) => a + e.amt, 0); }
+const openToday = () => { const k = todayKey(); return state.tasks.filter(x => !x.done && (!x.due || x.due <= k)).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1); };
+
+function taskLi(x){
+  const k = todayKey();
+  const meta = x.due ? (x.due < k && !x.done ? `<span class="meta late">${esc(t('overdue'))} · ${esc(dayLabel(x.due))}</span>` : `<span class="meta">${esc(t('due', { d: dayLabel(x.due) }))}</span>`) : '';
+  return `<li class="${x.done ? 'done' : ''}"><input type="checkbox" class="ck" data-act="task-toggle" data-id="${x.id}" ${x.done ? 'checked' : ''} aria-label="Done"><div class="grow"><span>${esc(x.t)}</span>${meta ? '<br>' + meta : ''}</div><button class="x" data-act="task-del" data-id="${x.id}" aria-label="${esc(t('del'))}">×</button></li>`;
+}
+const catName = c => t('cat_' + (CATS.includes(c) ? c : 'other'));
+function expLi(e, showDate){
+  return `<li><div class="grow"><span>${esc(catName(e.cat))}</span>${e.note ? ' <span class="meta">· ' + esc(e.note) + '</span>' : ''}${showDate ? '<br><span class="meta">' + esc(dayLabel(e.d)) + '</span>' : ''}</div><span class="amt">${esc(money(e.amt))}</span><button class="x" data-act="exp-del" data-id="${e.id}" data-m="${e.d.slice(0, 7)}" aria-label="${esc(t('del'))}">×</button></li>`;
+}
+
+function renderToday(){
+  const now = new Date(), h = now.getHours(), k = todayKey(), m = mkey(now);
+  $('greet').textContent = t(h < 5 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 21 ? 'evening' : 'night');
+  const hj = hijri(now);
+  $('todayDate').textContent = now.toLocaleDateString(loc(), { weekday:'long', day:'numeric', month:'long', year:'numeric' }) + (hj ? ' · ' + hj : '');
+  const np = nextPrayer();
+  $('pbName').textContent = np ? t(np.p) : '—';
+  $('pbTime').textContent = np ? fmtT(np.at, np.tz) : '';
+  $('pbIn').textContent = np ? t('inTime', { t: dur(np.at - Date.now()) }) : '';
+  $('pbCity').textContent = cityOf(state.settings.city)[0];
+  $('tSpent').textContent = money(spentOn(k));
+  const b = Number(state.settings.budget) || 0, mt = monthTotal(m);
+  const sub = $('tSpentSub');
+  sub.className = 's' + (b && mt > b ? ' warn' : '');
+  sub.textContent = !b ? t('setBudget') : mt > b ? t('overBudget', { x: money(mt - b) }) : t('leftMonth', { x: money(b - mt) });
+  const open = openToday();
+  $('tTasks').textContent = open.length;
+  $('tTasksSub').textContent = t('doneToday', { n: state.tasks.filter(x => x.done && x.doneOn === k).length });
+  const w = state.water[k] || 0, goal = Number(state.settings.waterGoal) || 8;
+  $('tWater').textContent = w;
+  $('tWaterSub').textContent = t('glassesOf', { n: goal });
+  const hd = state.habits.filter(x => x.days && x.days[k]).length;
+  $('tHabits').textContent = state.habits.length ? `${hd}/${state.habits.length}` : '0';
+  $('tHabitsSub').textContent = state.habits.length ? t('habitsOf', { n: state.habits.length }) : t('noHabits');
+  $('todayTasks').innerHTML = open.length ? open.slice(0, 7).map(taskLi).join('') : `<p class="empty">${esc(t('noTasksToday'))}</p>`;
+  const rec = monthList(m).slice().sort((a, b) => b.ts - a.ts).slice(0, 4);
+  $('recentExp').innerHTML = rec.length ? rec.map(e => expLi(e, true)).join('') : `<p class="empty">${esc(t('noSpend'))}</p>`;
+  const toBuy = state.grocery.filter(g => !g.done);
+  $('shopSummary').innerHTML = toBuy.length
+    ? `<div class="meta" style="margin-bottom:6px">${esc(t('toBuy', { n: toBuy.length }))}</div><div class="shopchips">${toBuy.slice(0, 10).map(g => `<span class="tag">${esc(g.t)}</span>`).join('')}</div>`
+    : `<p class="empty" style="padding-top:0">${esc(t('shopEmpty'))}</p>`;
+}
+
+function renderExpenses(){
+  const [y, mo] = viewMonth.split('-').map(Number);
+  $('monthLabel').textContent = new Date(y, mo - 1, 1).toLocaleDateString(loc(), { month:'long', year:'numeric' });
+  const list = monthList(viewMonth), total = monthTotal(viewMonth);
+  const now = new Date(), cur = viewMonth === mkey(now);
+  const daysIn = new Date(y, mo, 0).getDate(), elapsed = cur ? now.getDate() : (viewMonth < mkey(now) ? daysIn : 0);
+  $('mTotal').textContent = money(total);
+  $('mAvg').textContent = elapsed ? money(total / elapsed) : '—';
+  const b = Number(state.settings.budget) || 0;
+  $('mBudget').textContent = b ? t('ofBudget', { p: Math.round(total / b * 100), b: money(b) }) : t('noBudgetSet');
+  $('mBar').hidden = !b;
+  $('mBar').classList.toggle('over', b && total > b);
+  $('mBar').firstElementChild.style.width = b ? Math.min(100, total / b * 100) + '%' : '0';
+  const by = {}; list.forEach(e => by[e.cat] = (by[e.cat] || 0) + e.amt);
+  const rows = Object.entries(by).sort((a, b) => b[1] - a[1]), max = rows.length ? rows[0][1] : 1;
+  $('mBreak').innerHTML = rows.length ? rows.map(([c, v]) => `<span>${esc(catName(c))}</span><div class="bar"><span style="width:${(v / max * 100).toFixed(1)}%"></span></div><span class="amt">${esc(money(v))}</span>`).join('') : `<p class="empty" style="grid-column:1/-1;padding-top:0">${esc(t('noEntries'))}</p>`;
+  const days = {}; list.forEach(e => (days[e.d] = days[e.d] || []).push(e));
+  $('mEntries').innerHTML = Object.keys(days).length ? Object.keys(days).sort().reverse().map(d => {
+    const items = days[d].sort((a, b) => b.ts - a.ts);
+    return `<div class="dayhead"><span>${esc(dayLabel(d))}</span><span>${esc(money(items.reduce((a, e) => a + e.amt, 0)))}</span></div><ul class="list">${items.map(e => expLi(e, false)).join('')}</ul>`;
+  }).join('') : `<p class="empty">${esc(t('noEntries'))}</p>`;
+  renderSavings();
+}
+
+function renderTasks(){
+  const k = todayKey();
+  const sets = {
+    today: openToday(),
+    upcoming: state.tasks.filter(x => !x.done && x.due && x.due > k).sort((a, b) => a.due < b.due ? -1 : 1),
+    all: state.tasks.filter(x => !x.done),
+    done: state.tasks.filter(x => x.done).sort((a, b) => (b.doneOn || '') < (a.doneOn || '') ? -1 : 1)
+  };
+  const names = { today:'fToday', upcoming:'fUpcoming', all:'fAll', done:'fDone' };
+  $('taskFilters').innerHTML = Object.keys(sets).map(f => `<button class="chip" data-act="task-filter" data-f="${f}" aria-pressed="${f === taskFilter}">${esc(t(names[f]))}<span class="n">${sets[f].length}</span></button>`).join('');
+  const l = sets[taskFilter];
+  $('taskList').innerHTML = l.length ? l.map(taskLi).join('') : `<p class="empty">${esc(t('noTasks'))}</p>`;
+  $('taskFoot').innerHTML = taskFilter === 'done' && l.length ? `<div style="margin-top:10px"><button class="btn sm" data-act="task-clear">${esc(t('clearDone'))}</button></div>` : '';
+}
+
+function streakOf(h){
+  let d = new Date(), n = 0;
+  if (!h.days[dkey(d)]) d = addDays(d, -1);
+  while (h.days[dkey(d)]) { n++; d = addDays(d, -1); }
+  return n;
+}
+function renderHabits(){
+  const now = new Date(), k = dkey(now), goal = Number(state.settings.waterGoal) || 8, w = state.water[k] || 0;
+  $('wCount').textContent = w;
+  $('wGoal').textContent = t('glassesOf', { n: goal });
+  $('wGlasses').innerHTML = Array.from({ length: Math.max(goal, w) }, (_, i) => `<span class="glass${i < w ? ' full' : ''}"></span>`).join('');
+  const week = Array.from({ length: 7 }, (_, i) => addDays(now, i - 6));
+  const top = Math.max(goal, ...week.map(d => state.water[dkey(d)] || 0));
+  $('wWeek').innerHTML = week.map(d => { const v = state.water[dkey(d)] || 0; return `<div><span>${v}</span><i class="${v >= goal ? 'met' : ''}" style="height:${(v / top * 60).toFixed(0)}px"></i>${esc(d.toLocaleDateString(loc(), { weekday:'narrow' }))}</div>`; }).join('');
+  $('habitSugg').innerHTML = `<span class="lbl">${esc(t('suggestions'))}</span>` + [1,2,3,4,5].map(i => t('sugg' + i)).filter(s => !state.habits.some(h => h.name.toLowerCase() === s.toLowerCase())).map(s => `<button class="chip" data-act="habit-sugg" data-name="${esc(s)}">+ ${esc(s)}</button>`).join('');
+  if (!state.habits.length) { $('habitGrid').innerHTML = `<p class="empty">${esc(t('noHabitsYet'))}</p>`; return; }
+  $('habitGrid').innerHTML = `<table><thead><tr><th></th>${week.map(d => `<th>${esc(d.toLocaleDateString(loc(), { weekday:'short' }))}<br>${d.getDate()}</th>`).join('')}<th></th><th></th></tr></thead><tbody>${
+    state.habits.map(h => { const s = streakOf(h); return `<tr><td>${esc(h.name)}</td>${week.map(d => { const dk = dkey(d); return `<td><button class="dot${dk === k ? ' today' : ''}" data-act="habit-toggle" data-id="${h.id}" data-d="${dk}" aria-pressed="${!!h.days[dk]}" aria-label="${esc(h.name)} ${esc(dayLabel(dk))}"></button></td>`; }).join('')}<td><span class="streak">${s ? esc(t('streak', { n: s })) : ''}</span></td><td><button class="x" data-act="habit-del" data-id="${h.id}" aria-label="${esc(t('del'))}">×</button></td></tr>`; }).join('')
+  }</tbody></table>`;
+}
+
+function renderShopping(){
+  $('shopQuick').innerHTML = `<span class="lbl">${esc(t('quick'))}</span>` + [1,2,3,4,5,6,7,8].map(i => t('q' + i)).map(s => `<button class="chip" data-act="shop-quick" data-name="${esc(s)}">+ ${esc(s)}</button>`).join('');
+  const open = state.grocery.filter(g => !g.done), got = state.grocery.filter(g => g.done);
+  const li = g => `<li class="${g.done ? 'done' : ''}"><input type="checkbox" class="ck" data-act="shop-toggle" data-id="${g.id}" ${g.done ? 'checked' : ''} aria-label="Bought"><div class="grow"><span>${esc(g.t)}</span></div><button class="x" data-act="shop-del" data-id="${g.id}" aria-label="${esc(t('del'))}">×</button></li>`;
+  $('shopList').innerHTML = open.length ? open.map(li).join('') : `<p class="empty">${esc(t('shopNone'))}</p>`;
+  $('shopBought').innerHTML = got.length ? `<div class="dayhead" style="margin-top:6px"><span>${esc(t('bought'))}</span><span>${got.length}</span></div><ul class="list">${got.map(li).join('')}</ul><div style="margin-top:10px"><button class="btn sm" data-act="shop-clear">${esc(t('clearBought'))}</button></div>` : '';
+}
+
+function renderNotes(){
+  const q = $('noteSearch').value.trim().toLowerCase();
+  const list = state.notes.slice().sort((a, b) => b.ts - a.ts).filter(n => !q || n.t.toLowerCase().includes(q));
+  $('noteList').innerHTML = list.length ? list.map(n => `<article class="note"><p>${esc(n.t)}</p><footer><span class="meta">${esc(dayLabel(dkey(new Date(n.ts))))}</span><button class="btn sm" data-act="note-edit" data-id="${n.id}">${esc(t('edit'))}</button><button class="btn sm danger" data-act="note-del" data-id="${n.id}">${esc(t('del'))}</button></footer></article>`).join('')
+    : `<p class="empty">${esc(t(state.notes.length ? 'noMatch' : 'noNotes'))}</p>`;
+  $('noteSave').textContent = t(editingNote ? 'updateNote' : 'saveNote');
+  $('noteCancel').hidden = !editingNote;
+}
+
+function renderPrefs(){
+  const s = state.settings, a = document.activeElement;
+  if (a !== $('pLang')) $('pLang').value = s.lang;
+  if (a !== $('pCur')) $('pCur').value = s.cur;
+  if (a !== $('pBudget')) $('pBudget').value = s.budget || '';
+  if (a !== $('pWater')) $('pWater').value = s.waterGoal;
+  if (a !== $('pClock')) $('pClock').value = s.clock || 'auto';
+  $('backupOut').value = JSON.stringify(exportAll());
+}
+
+function render(){
+  setSync();
+  ({ today:renderToday, namaz:renderNamaz, expenses:renderExpenses, tasks:renderTasks, habits:renderHabits, shopping:renderShopping, notes:renderNotes, prefs:renderPrefs })[view]();
+}
+
+function applyLang(){
+  const L = state.settings.lang;
+  document.documentElement.lang = L === 'ur' ? 'ur-Latn' : L;
+  document.documentElement.dir = L === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  document.querySelectorAll('[data-tp]').forEach(el => el.placeholder = t(el.dataset.tp));
+  $('langSel').value = state.settings.lang;
+  fillPrayerSelects();
+  $('qCat').innerHTML = CATS.map(c => `<option value="${c}">${esc(t('cat_' + c))}</option>`).join('');
+  const sel = (document.querySelector('#catPick input:checked') || {}).value || 'food';
+  $('catPick').innerHTML = CATS.map(c => `<label><input type="radio" name="cat" value="${c}" ${c === sel ? 'checked' : ''}><span>${esc(t('cat_' + c))}</span></label>`).join('');
+  render();
+}
+
+/* ================= Prayer times ================= */
+const CITY_GROUPS = [['PK','Pakistan'],['UK','UK & Ireland'],['US','USA & Canada'],['EU','Europe'],['GULF','Gulf'],['WORLD','Other']];
+const CITIES = [
+  ["Karachi",24.8607,67.0011,"Asia/Karachi","PK","karachi","hanafi"],
+  ["Lahore",31.5204,74.3587,"Asia/Karachi","PK","karachi","hanafi"],
+  ["Islamabad",33.6844,73.0479,"Asia/Karachi","PK","karachi","hanafi"],
+  ["Rawalpindi",33.5651,73.0169,"Asia/Karachi","PK","karachi","hanafi"],
+  ["Faisalabad",31.4504,73.135,"Asia/Karachi","PK","karachi","hanafi"],
+  ["Multan",30.1978,71.4697,"Asia/Karachi","PK","karachi","hanafi"],
+  ["Peshawar",34.0151,71.5785,"Asia/Karachi","PK","karachi","hanafi"],
+  ["Quetta",30.1798,66.975,"Asia/Karachi","PK","karachi","hanafi"],
+  ["Hyderabad",25.396,68.3578,"Asia/Karachi","PK","karachi","hanafi"],
+  ["Gujranwala",32.1877,74.1945,"Asia/Karachi","PK","karachi","hanafi"],
+  ["Sialkot",32.4945,74.5229,"Asia/Karachi","PK","karachi","hanafi"],
+  ["Sargodha",32.0836,72.6711,"Asia/Karachi","PK","karachi","hanafi"],
+  ["Bahawalpur",29.3544,71.6911,"Asia/Karachi","PK","karachi","hanafi"],
+  ["Sukkur",27.7052,68.8574,"Asia/Karachi","PK","karachi","hanafi"],
+  ["Abbottabad",34.1688,73.2215,"Asia/Karachi","PK","karachi","hanafi"],
+  ["Mardan",34.1986,72.0404,"Asia/Karachi","PK","karachi","hanafi"],
+  ["Muzaffarabad",34.37,73.4711,"Asia/Karachi","PK","karachi","hanafi"],
+  ["Gilgit",35.9208,74.3144,"Asia/Karachi","PK","karachi","hanafi"],
+  ["London",51.5074,-0.1278,"Europe/London","UK","mwl","hanafi"],
+  ["Birmingham",52.4862,-1.8904,"Europe/London","UK","mwl","hanafi"],
+  ["Manchester",53.4808,-2.2426,"Europe/London","UK","mwl","hanafi"],
+  ["Bradford",53.796,-1.7594,"Europe/London","UK","mwl","hanafi"],
+  ["Leeds",53.8008,-1.5491,"Europe/London","UK","mwl","hanafi"],
+  ["Leicester",52.6369,-1.1398,"Europe/London","UK","mwl","hanafi"],
+  ["Sheffield",53.3811,-1.4701,"Europe/London","UK","mwl","hanafi"],
+  ["Liverpool",53.4084,-2.9916,"Europe/London","UK","mwl","hanafi"],
+  ["Nottingham",52.9548,-1.1581,"Europe/London","UK","mwl","hanafi"],
+  ["Bristol",51.4545,-2.5879,"Europe/London","UK","mwl","hanafi"],
+  ["Luton",51.8787,-0.42,"Europe/London","UK","mwl","hanafi"],
+  ["Slough",51.5105,-0.595,"Europe/London","UK","mwl","hanafi"],
+  ["Cardiff",51.4816,-3.1791,"Europe/London","UK","mwl","hanafi"],
+  ["Glasgow",55.8642,-4.2518,"Europe/London","UK","mwl","hanafi"],
+  ["Edinburgh",55.9533,-3.1883,"Europe/London","UK","mwl","hanafi"],
+  ["Belfast",54.5973,-5.9301,"Europe/London","UK","mwl","hanafi"],
+  ["Oldham",53.5409,-2.1114,"Europe/London","UK","mwl","hanafi"],
+  ["Blackburn",53.7488,-2.488,"Europe/London","UK","mwl","hanafi"],
+  ["Bolton",53.5769,-2.4282,"Europe/London","UK","mwl","hanafi"],
+  ["Coventry",52.4068,-1.5197,"Europe/London","UK","mwl","hanafi"],
+  ["Derby",52.9225,-1.4746,"Europe/London","UK","mwl","hanafi"],
+  ["Newcastle",54.9783,-1.6178,"Europe/London","UK","mwl","hanafi"],
+  ["Southampton",50.9097,-1.4044,"Europe/London","UK","mwl","hanafi"],
+  ["Wolverhampton",52.587,-2.1288,"Europe/London","UK","mwl","hanafi"],
+  ["Walsall",52.586,-1.9829,"Europe/London","UK","mwl","hanafi"],
+  ["Huddersfield",53.6458,-1.785,"Europe/London","UK","mwl","hanafi"],
+  ["Dewsbury",53.691,-1.6298,"Europe/London","UK","mwl","hanafi"],
+  ["Rochdale",53.6097,-2.1561,"Europe/London","UK","mwl","hanafi"],
+  ["Burnley",53.7893,-2.2405,"Europe/London","UK","mwl","hanafi"],
+  ["Peterborough",52.5695,-0.2405,"Europe/London","UK","mwl","hanafi"],
+  ["Oxford",51.752,-1.2577,"Europe/London","UK","mwl","hanafi"],
+  ["Cambridge",52.2053,0.1218,"Europe/London","UK","mwl","hanafi"],
+  ["Reading",51.4543,-0.9781,"Europe/London","UK","mwl","hanafi"],
+  ["Milton Keynes",52.0406,-0.7594,"Europe/London","UK","mwl","hanafi"],
+  ["Aberdeen",57.1497,-2.0943,"Europe/London","UK","mwl","hanafi"],
+  ["Stoke-on-Trent",53.0027,-2.1794,"Europe/London","UK","mwl","hanafi"],
+  ["Dublin",53.3498,-6.2603,"Europe/Dublin","UK","mwl","shafi"],
+  ["New York",40.7128,-74.006,"America/New_York","US","isna","shafi"],
+  ["Los Angeles",34.0522,-118.2437,"America/Los_Angeles","US","isna","shafi"],
+  ["Chicago",41.8781,-87.6298,"America/Chicago","US","isna","shafi"],
+  ["Houston",29.7604,-95.3698,"America/Chicago","US","isna","shafi"],
+  ["Dallas",32.7767,-96.797,"America/Chicago","US","isna","shafi"],
+  ["Washington DC",38.9072,-77.0369,"America/New_York","US","isna","shafi"],
+  ["Atlanta",33.749,-84.388,"America/New_York","US","isna","shafi"],
+  ["Detroit",42.3314,-83.0458,"America/Detroit","US","isna","shafi"],
+  ["Philadelphia",39.9526,-75.1652,"America/New_York","US","isna","shafi"],
+  ["San Francisco",37.7749,-122.4194,"America/Los_Angeles","US","isna","shafi"],
+  ["Boston",42.3601,-71.0589,"America/New_York","US","isna","shafi"],
+  ["Seattle",47.6062,-122.3321,"America/Los_Angeles","US","isna","shafi"],
+  ["Miami",25.7617,-80.1918,"America/New_York","US","isna","shafi"],
+  ["Phoenix",33.4484,-112.074,"America/Phoenix","US","isna","shafi"],
+  ["Denver",39.7392,-104.9903,"America/Denver","US","isna","shafi"],
+  ["Minneapolis",44.9778,-93.265,"America/Chicago","US","isna","shafi"],
+  ["Dearborn",42.3223,-83.1763,"America/Detroit","US","isna","shafi"],
+  ["Jersey City",40.7178,-74.0431,"America/New_York","US","isna","shafi"],
+  ["Austin",30.2672,-97.7431,"America/Chicago","US","isna","shafi"],
+  ["San Jose",37.3382,-121.8863,"America/Los_Angeles","US","isna","shafi"],
+  ["San Diego",32.7157,-117.1611,"America/Los_Angeles","US","isna","shafi"],
+  ["Orlando",28.5383,-81.3792,"America/New_York","US","isna","shafi"],
+  ["Charlotte",35.2271,-80.8431,"America/New_York","US","isna","shafi"],
+  ["Toronto",43.6532,-79.3832,"America/Toronto","US","isna","shafi"],
+  ["Montreal",45.5017,-73.5673,"America/Toronto","US","isna","shafi"],
+  ["Vancouver",49.2827,-123.1207,"America/Vancouver","US","isna","shafi"],
+  ["Mississauga",43.589,-79.6441,"America/Toronto","US","isna","shafi"],
+  ["Calgary",51.0447,-114.0719,"America/Edmonton","US","isna","shafi"],
+  ["Edmonton",53.5461,-113.4938,"America/Edmonton","US","isna","shafi"],
+  ["Ottawa",45.4215,-75.6972,"America/Toronto","US","isna","shafi"],
+  ["Paris",48.8566,2.3522,"Europe/Paris","EU","uoif","shafi"],
+  ["Marseille",43.2965,5.3698,"Europe/Paris","EU","uoif","shafi"],
+  ["Lyon",45.764,4.8357,"Europe/Paris","EU","uoif","shafi"],
+  ["Lille",50.6292,3.0573,"Europe/Paris","EU","uoif","shafi"],
+  ["Berlin",52.52,13.405,"Europe/Berlin","EU","mwl","shafi"],
+  ["Munich",48.1351,11.582,"Europe/Berlin","EU","mwl","shafi"],
+  ["Frankfurt",50.1109,8.6821,"Europe/Berlin","EU","mwl","shafi"],
+  ["Hamburg",53.5511,9.9937,"Europe/Berlin","EU","mwl","shafi"],
+  ["Cologne",50.9375,6.9603,"Europe/Berlin","EU","mwl","shafi"],
+  ["Stuttgart",48.7758,9.1829,"Europe/Berlin","EU","mwl","shafi"],
+  ["Dusseldorf",51.2277,6.7735,"Europe/Berlin","EU","mwl","shafi"],
+  ["Amsterdam",52.3676,4.9041,"Europe/Amsterdam","EU","mwl","shafi"],
+  ["Rotterdam",51.9244,4.4777,"Europe/Amsterdam","EU","mwl","shafi"],
+  ["The Hague",52.0705,4.3007,"Europe/Amsterdam","EU","mwl","shafi"],
+  ["Utrecht",52.0907,5.1214,"Europe/Amsterdam","EU","mwl","shafi"],
+  ["Brussels",50.8503,4.3517,"Europe/Brussels","EU","mwl","shafi"],
+  ["Antwerp",51.2194,4.4025,"Europe/Brussels","EU","mwl","shafi"],
+  ["Madrid",40.4168,-3.7038,"Europe/Madrid","EU","mwl","shafi"],
+  ["Barcelona",41.3874,2.1686,"Europe/Madrid","EU","mwl","shafi"],
+  ["Valencia",39.4699,-0.3763,"Europe/Madrid","EU","mwl","shafi"],
+  ["Rome",41.9028,12.4964,"Europe/Rome","EU","mwl","shafi"],
+  ["Milan",45.4642,9.19,"Europe/Rome","EU","mwl","shafi"],
+  ["Turin",45.0703,7.6869,"Europe/Rome","EU","mwl","shafi"],
+  ["Vienna",48.2082,16.3738,"Europe/Vienna","EU","mwl","shafi"],
+  ["Zurich",47.3769,8.5417,"Europe/Zurich","EU","mwl","shafi"],
+  ["Geneva",46.2044,6.1432,"Europe/Zurich","EU","mwl","shafi"],
+  ["Stockholm",59.3293,18.0686,"Europe/Stockholm","EU","mwl","shafi"],
+  ["Gothenburg",57.7089,11.9746,"Europe/Stockholm","EU","mwl","shafi"],
+  ["Malmo",55.605,13.0038,"Europe/Stockholm","EU","mwl","shafi"],
+  ["Oslo",59.9139,10.7522,"Europe/Oslo","EU","mwl","shafi"],
+  ["Copenhagen",55.6761,12.5683,"Europe/Copenhagen","EU","mwl","shafi"],
+  ["Helsinki",60.1699,24.9384,"Europe/Helsinki","EU","mwl","shafi"],
+  ["Lisbon",38.7223,-9.1393,"Europe/Lisbon","EU","mwl","shafi"],
+  ["Athens",37.9838,23.7275,"Europe/Athens","EU","mwl","shafi"],
+  ["Warsaw",52.2297,21.0122,"Europe/Warsaw","EU","mwl","shafi"],
+  ["Prague",50.0755,14.4378,"Europe/Prague","EU","mwl","shafi"],
+  ["Budapest",47.4979,19.0402,"Europe/Budapest","EU","mwl","shafi"],
+  ["Istanbul",41.0082,28.9784,"Europe/Istanbul","EU","diyanet","shafi"],
+  ["Ankara",39.9334,32.8597,"Europe/Istanbul","EU","diyanet","shafi"],
+  ["Izmir",38.4237,27.1428,"Europe/Istanbul","EU","diyanet","shafi"],
+  ["Dubai",25.2048,55.2708,"Asia/Dubai","GULF","gulf","shafi"],
+  ["Abu Dhabi",24.4539,54.3773,"Asia/Dubai","GULF","gulf","shafi"],
+  ["Sharjah",25.3463,55.4209,"Asia/Dubai","GULF","gulf","shafi"],
+  ["Ajman",25.4052,55.5136,"Asia/Dubai","GULF","gulf","shafi"],
+  ["Ras Al Khaimah",25.7895,55.9432,"Asia/Dubai","GULF","gulf","shafi"],
+  ["Al Ain",24.2075,55.7447,"Asia/Dubai","GULF","gulf","shafi"],
+  ["Riyadh",24.7136,46.6753,"Asia/Riyadh","GULF","makkah","shafi"],
+  ["Jeddah",21.4858,39.1925,"Asia/Riyadh","GULF","makkah","shafi"],
+  ["Makkah",21.3891,39.8579,"Asia/Riyadh","GULF","makkah","shafi"],
+  ["Madinah",24.5247,39.5692,"Asia/Riyadh","GULF","makkah","shafi"],
+  ["Dammam",26.4207,50.0888,"Asia/Riyadh","GULF","makkah","shafi"],
+  ["Khobar",26.2172,50.1971,"Asia/Riyadh","GULF","makkah","shafi"],
+  ["Taif",21.2703,40.4158,"Asia/Riyadh","GULF","makkah","shafi"],
+  ["Tabuk",28.3838,36.555,"Asia/Riyadh","GULF","makkah","shafi"],
+  ["Abha",18.2164,42.5053,"Asia/Riyadh","GULF","makkah","shafi"],
+  ["Doha",25.2854,51.531,"Asia/Qatar","GULF","qatar","shafi"],
+  ["Kuwait City",29.3759,47.9774,"Asia/Kuwait","GULF","kuwait","shafi"],
+  ["Manama",26.2285,50.586,"Asia/Bahrain","GULF","gulf","shafi"],
+  ["Muscat",23.588,58.3829,"Asia/Muscat","GULF","gulf","shafi"],
+  ["Salalah",17.0151,54.0924,"Asia/Muscat","GULF","gulf","shafi"],
+  ["Sohar",24.3476,56.7094,"Asia/Muscat","GULF","gulf","shafi"],
+  ["Kabul",34.5553,69.2075,"Asia/Kabul","WORLD","karachi","hanafi"],
+  ["Delhi",28.6139,77.209,"Asia/Kolkata","WORLD","karachi","hanafi"],
+  ["Mumbai",19.076,72.8777,"Asia/Kolkata","WORLD","karachi","hanafi"],
+  ["Kolkata",22.5726,88.3639,"Asia/Kolkata","WORLD","karachi","hanafi"],
+  ["Dhaka",23.8103,90.4125,"Asia/Dhaka","WORLD","karachi","hanafi"],
+  ["Sydney",-33.8688,151.2093,"Australia/Sydney","WORLD","mwl","shafi"],
+  ["Melbourne",-37.8136,144.9631,"Australia/Melbourne","WORLD","mwl","shafi"],
+  ["Auckland",-36.8485,174.7633,"Pacific/Auckland","WORLD","mwl","shafi"],
+  ["Cairo",30.0444,31.2357,"Africa/Cairo","WORLD","egypt","shafi"],
+  ["Amman",31.9454,35.9284,"Asia/Amman","WORLD","mwl","shafi"],
+  ["Baghdad",33.3152,44.3661,"Asia/Baghdad","WORLD","mwl","shafi"],
+  ["Casablanca",33.5731,-7.5898,"Africa/Casablanca","WORLD","mwl","shafi"],
+  ["Algiers",36.7538,3.0588,"Africa/Algiers","WORLD","mwl","shafi"],
+  ["Tunis",36.8065,10.1815,"Africa/Tunis","WORLD","mwl","shafi"],
+  ["Nairobi",-1.2921,36.8219,"Africa/Nairobi","WORLD","mwl","shafi"],
+  ["Johannesburg",-26.2041,28.0473,"Africa/Johannesburg","WORLD","mwl","shafi"],
+  ["Cape Town",-33.9249,18.4241,"Africa/Johannesburg","WORLD","mwl","shafi"],
+  ["Lagos",6.5244,3.3792,"Africa/Lagos","WORLD","mwl","shafi"],
+  ["Jakarta",-6.2088,106.8456,"Asia/Jakarta","WORLD","mwl","shafi"],
+  ["Kuala Lumpur",3.139,101.6869,"Asia/Kuala_Lumpur","WORLD","mwl","shafi"],
+  ["Singapore",1.3521,103.8198,"Asia/Singapore","WORLD","mwl","shafi"]
+];
+const METHODS = { karachi:['Karachi (Islamic Sciences)',{fajr:18,isha:18}], mwl:['Muslim World League',{fajr:18,isha:17}], isna:['ISNA (North America)',{fajr:15,isha:15}], makkah:['Umm al-Qura (Saudi)',{fajr:18.5,ishaMin:90}], gulf:['Gulf (UAE, Bahrain, Oman)',{fajr:19.5,ishaMin:90}], qatar:['Qatar',{fajr:18,ishaMin:90}], kuwait:['Kuwait',{fajr:18,isha:17.5}], egypt:['Egyptian General Authority',{fajr:19.5,isha:17.5}], diyanet:['Diyanet (Turkey)',{fajr:18,isha:17}], uoif:['UOIF (France)',{fajr:12,isha:12}] };
+const PRAYERS = ['fajr','sunrise','dhuhr','asr','maghrib','isha'], FARD = PRAYERS.filter(p => p !== 'sunrise');
+let pOffset = 0;
+const cityOf = n => CITIES.find(c => c[0] === n) || CITIES[0];
+const DR = Math.PI / 180;
+const dsin = d => Math.sin(d * DR), dcos = d => Math.cos(d * DR), dtan = d => Math.tan(d * DR);
+const fixA = a => a - 360 * Math.floor(a / 360), fixH = a => a - 24 * Math.floor(a / 24);
+function sunPos(jd){
+  const D = jd - 2451545, g = fixA(357.529 + 0.98560028 * D), q = fixA(280.459 + 0.98564736 * D);
+  const L = fixA(q + 1.915 * dsin(g) + 0.020 * dsin(2 * g)), e = 23.439 - 0.00000036 * D;
+  const RA = Math.atan2(dcos(e) * dsin(L), dcos(L)) / DR / 15;
+  return { decl: Math.asin(dsin(e) * dsin(L)) / DR, eqt: q / 15 - fixH(RA) };
+}
+function julian(y, m, d){ if (m <= 2) { y -= 1; m += 12; } const A = Math.floor(y / 100), B = 2 - A + Math.floor(A / 4); return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5; }
+function prayerTimes(y, m, d, lat, lng, mk, asrF){
+  const M = (METHODS[mk] || METHODS.karachi)[1], jd = julian(y, m, d) - lng / (15 * 24);
+  const midDay = t => fixH(12 - sunPos(jd + t).eqt);
+  const angleTime = (ang, t, ccw) => { const dec = sunPos(jd + t).decl; const T = Math.acos((-dsin(ang) - dsin(dec) * dsin(lat)) / (dcos(dec) * dcos(lat))) / DR / 15; return midDay(t) + (ccw ? -T : T); };
+  const asrDec = sunPos(jd + 13 / 24).decl;
+  const asrAng = -Math.atan(1 / (asrF + dtan(Math.abs(lat - asrDec)))) / DR;
+  let fajr = angleTime(M.fajr, 5 / 24, true);
+  const sunrise = angleTime(0.833, 6 / 24, true), dhuhr = midDay(0.5), asr = angleTime(asrAng, 13 / 24), sunset = angleTime(0.833, 18 / 24);
+  let isha = M.ishaMin ? sunset + M.ishaMin / 60 : angleTime(M.isha, 18 / 24);
+  const night = 24 - (sunset - sunrise), fp = M.fajr / 60 * night;
+  const est = {};
+  if (!(sunrise - fajr <= fp)) { fajr = sunrise - fp; est.fajr = true; }
+  if (!M.ishaMin) { const ip = M.isha / 60 * night; if (!(isha - sunset <= ip)) { isha = sunset + ip; est.isha = true; } }
+  const base = Date.UTC(y, m - 1, d);
+  const at = h => Number.isFinite(h) ? new Date(Math.round((base + (h - lng / 15) * 3600e3) / 60000) * 60000) : null;
+  return { fajr: at(fajr), sunrise: at(sunrise), dhuhr: at(dhuhr), asr: at(asr), maghrib: at(sunset), isha: at(isha), est };
+}
+function cityDate(tz, off = 0){
+  const p = {};
+  try { new Intl.DateTimeFormat('en-US', { timeZone: tz, year:'numeric', month:'numeric', day:'numeric' }).formatToParts(new Date()).forEach(x => { if (x.type !== 'literal') p[x.type] = +x.value; }); }
+  catch(e) { const n = new Date(); p.year = n.getFullYear(); p.month = n.getMonth() + 1; p.day = n.getDate(); }
+  return new Date(p.year, p.month - 1, p.day + off);
+}
+function timesFor(cal){ const s = state.settings, c = cityOf(s.city); return prayerTimes(cal.getFullYear(), cal.getMonth() + 1, cal.getDate(), c[1], c[2], s.method, s.asr === 'shafi' ? 1 : 2); }
+const fmtT = (d, tz) => {
+  if (!d) return '—';
+  const c = state.settings.clock, o = { hour:'numeric', minute:'2-digit', timeZone: tz };
+  if (c === '12' || (c !== '24' && state.settings.lang === 'ur')) o.hour12 = true; else if (c === '24') o.hourCycle = 'h23';
+  try { return d.toLocaleTimeString(loc(), o); } catch(e) { delete o.timeZone; return d.toLocaleTimeString(loc(), o); }
+};
+function nextPrayer(){
+  const tz = cityOf(state.settings.city)[3], now = Date.now();
+  for (const off of [0, 1]) { const tt = timesFor(cityDate(tz, off)); for (const p of FARD) if (tt[p] && tt[p].getTime() > now) return { p, at: tt[p], tz }; }
+  return null;
+}
+const dur = ms => { const m = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(m / 60); return h ? `${h}${t('uh')} ${m % 60}${t('um')}` : `${m}${t('um')}`; };
+function hijri(d){ try { const ar = state.settings.lang === 'ar'; return new Intl.DateTimeFormat((ar ? 'ar' : loc().split('-u-')[0]) + '-u-ca-islamic-umalqura' + (ar ? '-nu-latn' : ''), { day:'numeric', month:'long', year:'numeric' }).format(d); } catch(e) { return ''; } }
+function fillPrayerSelects(){
+  if (!$('pCity').options.length) {
+    const opt = c => `<option value="${esc(c[0])}">${esc(c[0])}</option>`;
+    $('pCity').innerHTML = CITY_GROUPS.map(([g, label]) => `<optgroup label="${label}">${CITIES.filter(c => c[4] === g).map(opt).join('')}</optgroup>`).join('');
+    $('pMethod').innerHTML = Object.entries(METHODS).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join('');
+  }
+  $('pAsr').innerHTML = `<option value="hanafi">${esc(t('hanafi'))}</option><option value="shafi">${esc(t('shafi'))}</option>`;
+  let dn = null; try { dn = new Intl.DisplayNames([loc()], { type:'currency' }); } catch(e) {}
+  $('pCur').innerHTML = CURRENCIES.map(c => { let n = ''; try { n = dn ? dn.of(c) : ''; } catch(e) {} return `<option value="${c}">${c}${n ? ' · ' + esc(n) : ''}</option>`; }).join('');
+  $('pCur').value = state.settings.cur;
+}
+function renderNamaz(){
+  const s = state.settings, c = cityOf(s.city), tz = c[3], a = document.activeElement;
+  if (a !== $('pCity')) $('pCity').value = c[0];
+  if (a !== $('pMethod')) $('pMethod').value = METHODS[s.method] ? s.method : 'karachi';
+  if (a !== $('pAsr')) $('pAsr').value = s.asr === 'shafi' ? 'shafi' : 'hanafi';
+  const np = nextPrayer();
+  $('pNextName').textContent = np ? t(np.p) : '—';
+  $('pNextTime').textContent = np ? fmtT(np.at, tz) : '';
+  $('pNextIn').textContent = np ? t('inTime', { t: dur(np.at - Date.now()) }) + ' · ' + c[0] : '';
+  const cal = cityDate(tz, pOffset), tt = timesFor(cal), k = dkey(cal), isToday = pOffset === 0, done = state.prayed[k] || {};
+  $('pDate').textContent = cal.toLocaleDateString(loc(), { weekday:'long', day:'numeric', month:'long' });
+  $('pHijri').textContent = hijri(cal);
+  $('pHighLat').hidden = !(tt.est && (tt.est.fajr || tt.est.isha));
+  $('pRows').innerHTML = PRAYERS.map(p => {
+    const nx = isToday && np && tt[p] && np.at.getTime() === tt[p].getTime();
+    const extra = [p === 'fajr' ? t('sehri') : p === 'maghrib' ? t('iftar') : '', tt.est && tt.est[p] ? t('estimated') : ''].filter(Boolean).join(' · ');
+    return `<tr class="${nx ? 'next' : ''}${p === 'sunrise' ? ' sun' : ''}"><td><b>${esc(t(p))}</b>${extra ? `<div class="meta">${esc(extra)}</div>` : ''}</td><td class="pt">${esc(fmtT(tt[p], tz))}</td><td>${isToday && p !== 'sunrise' ? `<input type="checkbox" class="ck" data-act="prayed" data-p="${p}" ${done[p] ? 'checked' : ''} aria-label="${esc(t(p))}">` : ''}</td></tr>`;
+  }).join('');
+  $('pDone').textContent = isToday ? t('prayedCount', { n: FARD.filter(p => done[p]).length }) : '';
+  $('pTodayBtn').hidden = isToday;
+}
+$('pCity').addEventListener('change', e => { const c = cityOf(e.target.value); state.settings.city = c[0]; if (c[5]) { state.settings.method = c[5]; state.settings.asr = c[6]; } save('settings'); render(); });
+$('pMethod').addEventListener('change', e => { state.settings.method = e.target.value; save('settings'); render(); });
+$('pAsr').addEventListener('change', e => { state.settings.asr = e.target.value; save('settings'); render(); });
+
+/* ================= Savings goals ================= */
+function renderSavings(){
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  $('goalList').innerHTML = state.savings.length ? state.savings.map(g => {
+    const pct = Math.min(100, g.saved / g.target * 100), left = g.target - g.saved;
+    let hint = '';
+    if (left <= 0) hint = `<span class="meta good">${esc(t('reached'))}</span>`;
+    else if (g.by) {
+      const b = parseD(g.by);
+      if (b <= now) hint = `<span class="meta late">${esc(t('pastDate'))}</span>`;
+      else {
+        const months = Math.max(1, (b.getFullYear() - now.getFullYear()) * 12 + b.getMonth() - now.getMonth() - (b.getDate() < now.getDate() ? 1 : 0));
+        hint = `<span class="meta">${esc(t('perMonth', { x: money(Math.ceil(left / months)), d: b.toLocaleDateString(loc(), { day:'numeric', month:'short', year:'numeric' }) }))}</span>`;
+      }
+    }
+    return `<div class="goal"><div class="goal-top"><b class="grow">${esc(g.name)}</b><span class="amt">${esc(t('savedOf', { s: money(g.saved), t: money(g.target) }))}</span><button class="x" data-act="goal-del" data-id="${g.id}" aria-label="${esc(t('del'))}">×</button></div><div class="bar"><span style="width:${pct.toFixed(1)}%"></span></div><div class="goal-meta"><span class="meta">${Math.floor(pct)}%${left > 0 ? ' · ' + esc(t('left', { x: money(left) })) : ''}</span>${hint}</div><form class="row goal-form" data-id="${g.id}"><input name="amt" inputmode="decimal" autocomplete="off" placeholder="${esc(t('amountPh'))}" aria-label="${esc(t('amount'))}"><button class="btn sm primary" name="op" value="add">${esc(t('addMoney'))}</button><button class="btn sm" name="op" value="take">${esc(t('takeOut'))}</button></form></div>`;
+  }).join('') : `<p class="empty" style="padding-top:0">${esc(t('noGoals'))}</p>`;
+}
+$('fGoal').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('gName').value.trim(), target = num($('gTarget').value);
+  if (!name || !(target > 0)) { toast(t('errGoal')); return; }
+  change('savings', () => state.savings.push({ id: uid(), name: name.slice(0, 60), target: Math.round(target * 1000) / 1000, saved: 0, by: $('gBy').value || null }));
+  $('gName').value = ''; $('gTarget').value = ''; $('gBy').value = '';
+});
+document.addEventListener('submit', e => {
+  const f = e.target.closest && e.target.closest('.goal-form'); if (!f) return;
+  e.preventDefault();
+  const amt = num(f.elements.amt.value);
+  if (!(amt > 0)) { toast(t('errAmount')); return; }
+  const op = (e.submitter && e.submitter.value) || 'add';
+  change('savings', () => { const g = state.savings.find(x => x.id === f.dataset.id); if (g) g.saved = Math.max(0, Math.round((g.saved + (op === 'take' ? -amt : amt)) * 1000) / 1000); }, t('saved'));
+});
+
+/* ================= Actions ================= */
+function addExpense(amt, cat, note, d){
+  if (!(amt > 0)) { toast(t('errAmount')); return false; }
+  const m = d.slice(0, 7), s = 'exp-' + m;
+  if (!state.exp[m]) state.exp[m] = [];
+  const e = { id: uid(), amt: Math.round(amt * 1000) / 1000, cat, note: note.slice(0, 120), d, ts: Date.now() };
+  change(s, () => state.exp[m].push(e));
+  toast(t('added') + ': ' + money(e.amt), () => { state.exp[m] = state.exp[m].filter(x => x.id !== e.id); save(s); render(); });
+  return true;
+}
+const num = v => Number(String(v).replace(/,/g, '').trim());
+
+$('fQuickTask').addEventListener('submit', e => { e.preventDefault(); const v = $('qTask').value.trim(); if (!v) return; change('tasks', () => state.tasks.push({ id: uid(), t: v.slice(0, 200), done: false, due: todayKey(), ts: Date.now() })); $('qTask').value = ''; });
+$('fQuickExp').addEventListener('submit', e => { e.preventDefault(); if (addExpense(num($('qAmt').value), $('qCat').value, '', todayKey())) $('qAmt').value = ''; });
+$('fExp').addEventListener('submit', e => {
+  e.preventDefault();
+  const d = $('expDate').value || todayKey();
+  const cat = (document.querySelector('#catPick input:checked') || {}).value || 'other';
+  if (addExpense(num($('expAmt').value), cat, $('expNote').value.trim(), d)) { $('expAmt').value = ''; $('expNote').value = ''; viewMonth = d.slice(0, 7); render(); $('expAmt').focus(); }
+});
+$('fTask').addEventListener('submit', e => { e.preventDefault(); const v = $('taskText').value.trim(); if (!v) return; const due = $('taskDue').value || null; change('tasks', () => state.tasks.push({ id: uid(), t: v.slice(0, 200), done: false, due, ts: Date.now() })); $('taskText').value = ''; $('taskDue').value = ''; });
+$('fHabit').addEventListener('submit', e => { e.preventDefault(); const v = $('habitName').value.trim(); if (!v) return; change('habits', () => state.habits.push({ id: uid(), name: v.slice(0, 60), days: {} })); $('habitName').value = ''; });
+$('fShop').addEventListener('submit', e => { e.preventDefault(); const v = $('shopText').value.trim(); if (!v) return; change('grocery', () => state.grocery.push({ id: uid(), t: v.slice(0, 80), done: false })); $('shopText').value = ''; $('shopText').focus(); });
+$('fNote').addEventListener('submit', e => {
+  e.preventDefault(); const v = $('noteText').value.trim(); if (!v) return;
+  if (editingNote) change('notes', () => { const n = state.notes.find(x => x.id === editingNote); if (n) { n.t = v; n.ts = Date.now(); } });
+  else change('notes', () => state.notes.push({ id: uid(), t: v.slice(0, 5000), ts: Date.now() }));
+  editingNote = null; $('noteText').value = ''; renderNotes();
+});
+$('noteCancel').addEventListener('click', () => { editingNote = null; $('noteText').value = ''; renderNotes(); });
+$('noteSearch').addEventListener('input', renderNotes);
+$('langSel').addEventListener('change', e => { state.settings.lang = e.target.value; save('settings'); applyLang(); });
+$('pLang').addEventListener('change', e => { state.settings.lang = e.target.value; save('settings'); applyLang(); });
+$('pCur').addEventListener('change', e => { state.settings.cur = normCur(e.target.value); save('settings'); render(); });
+$('pClock').addEventListener('change', e => { state.settings.clock = e.target.value; save('settings'); render(); });
+$('pBudget').addEventListener('change', e => { const v = num(e.target.value); state.settings.budget = v > 0 ? v : 0; save('settings'); render(); });
+$('pWater').addEventListener('change', e => { const v = Math.round(num(e.target.value)); state.settings.waterGoal = v >= 1 && v <= 30 ? v : 8; save('settings'); render(); });
+
+function exportAll(){ const o = { app:'rozana', v:1 }; BASE.forEach(s => o[s] = state[s]); o.exp = state.exp; return o; }
+function copyText(el, text, btn){
+  const done = ok => { const o = t('copy'); btn.textContent = ok ? t('copied') : t('pressCopy'); setTimeout(() => btn.textContent = o, 1600); };
+  const fallback = () => { el.focus(); el.select(); done(false); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(true), fallback); else fallback();
+}
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id, k = todayKey();
+  switch (a) {
+    case 'task-toggle': change('tasks', () => { const x = state.tasks.find(x => x.id === id); if (x) { x.done = !x.done; x.doneOn = x.done ? k : null; } }); break;
+    case 'task-del': change('tasks', () => state.tasks = state.tasks.filter(x => x.id !== id), t('deleted')); break;
+    case 'task-clear': change('tasks', () => state.tasks = state.tasks.filter(x => !x.done), t('deleted')); break;
+    case 'task-filter': taskFilter = el.dataset.f; renderTasks(); break;
+    case 'exp-del': { const m = el.dataset.m; change('exp-' + m, () => state.exp[m] = (state.exp[m] || []).filter(x => x.id !== id), t('deleted')); break; }
+    case 'month-prev': case 'month-next': { const d = parseD(viewMonth + '-01'); d.setMonth(d.getMonth() + (a === 'month-next' ? 1 : -1)); viewMonth = mkey(d); renderExpenses(); break; }
+    case 'water-add': change('water', () => state.water[k] = Math.min(40, (state.water[k] || 0) + 1)); break;
+    case 'water-sub': change('water', () => state.water[k] = Math.max(0, (state.water[k] || 0) - 1)); break;
+    case 'habit-toggle': change('habits', () => { const h = state.habits.find(h => h.id === id); if (h) { const d = el.dataset.d; if (h.days[d]) delete h.days[d]; else h.days[d] = 1; } }); break;
+    case 'habit-del': change('habits', () => state.habits = state.habits.filter(h => h.id !== id), t('deleted')); break;
+    case 'habit-sugg': change('habits', () => state.habits.push({ id: uid(), name: el.dataset.name, days: {} })); break;
+    case 'shop-quick': change('grocery', () => state.grocery.push({ id: uid(), t: el.dataset.name, done: false })); break;
+    case 'shop-toggle': change('grocery', () => { const g = state.grocery.find(g => g.id === id); if (g) g.done = !g.done; }); break;
+    case 'shop-del': change('grocery', () => state.grocery = state.grocery.filter(g => g.id !== id), t('deleted')); break;
+    case 'shop-clear': change('grocery', () => state.grocery = state.grocery.filter(g => !g.done), t('deleted')); break;
+    case 'note-edit': { const n = state.notes.find(n => n.id === id); if (n) { editingNote = id; $('noteText').value = n.t; renderNotes(); $('noteText').focus(); window.scrollTo(0, 0); } break; }
+    case 'note-del': change('notes', () => state.notes = state.notes.filter(n => n.id !== id), t('deleted')); if (editingNote === id) { editingNote = null; $('noteText').value = ''; } break;
+    case 'goal-del': change('savings', () => state.savings = state.savings.filter(g => g.id !== id), t('deleted')); break;
+    case 'prayed': { const pk = dkey(cityDate(cityOf(state.settings.city)[3], 0)), p = el.dataset.p; change('prayed', () => { const d = state.prayed[pk] = Object.assign({}, state.prayed[pk]); if (d[p]) delete d[p]; else d[p] = 1; }); break; }
+    case 'pday-prev': pOffset--; renderNamaz(); break;
+    case 'pday-next': pOffset++; renderNamaz(); break;
+    case 'pday-today': pOffset = 0; renderNamaz(); break;
+    case 'backup-copy': copyText($('backupOut'), $('backupOut').value, el); break;
+    case 'restore': {
+      let o; try { o = JSON.parse($('restoreIn').value.trim()); } catch(err) { o = null; }
+      if (!o || o.app !== 'rozana') { toast(t('badBackup')); break; }
+      BASE.forEach(s => { if (o[s] !== undefined) applySection(s, o[s]); });
+      if (o.exp && typeof o.exp === 'object') Object.entries(o.exp).forEach(([m, v]) => { if (/^\d{4}-\d{2}$/.test(m)) state.exp[m] = Array.isArray(v) ? v : []; });
+      allSections().forEach(save); $('restoreIn').value = ''; applyLang(); toast(t('restored')); break;
+    }
+    case 'erase-ask': $('eraseBox').hidden = false; $('eraseAsk').hidden = true; break;
+    case 'erase-no': $('eraseBox').hidden = true; $('eraseAsk').hidden = false; break;
+    case 'erase-yes': {
+      const months = Object.keys(state.exp), lang = state.settings.lang, d = defaults();
+      BASE.forEach(s => state[s] = d[s]); state.settings.lang = lang;
+      months.forEach(m => state.exp[m] = []);
+      allSections().forEach(save);
+      $('eraseBox').hidden = true; $('eraseAsk').hidden = false; applyLang(); toast(t('erased')); break;
+    }
+  }
+});
+
+/* ================= Start ================= */
+localLoad();
+/* dn-deeplink: ?city=Name from the website picks that city, its method and Asr */
+try { const q = new URLSearchParams(location.search).get('city'); if (q) { const c = CITIES.find(x => x[0].toLowerCase() === q.toLowerCase()); if (c) { state.settings.city = c[0]; state.settings.method = c[5]; state.settings.asr = c[6]; save('settings'); if (!location.hash) location.hash = '#namaz'; } } } catch (e) {}
+$('expDate').value = todayKey();
+applyLang();
+show(location.hash.slice(1) || 'today');
+connectCloud();
+setInterval(() => { if (view === 'today' || view === 'namaz') render(); }, 30000);
+</script>
